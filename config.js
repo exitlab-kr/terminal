@@ -12,12 +12,11 @@ window.EXITLAB_CONFIG = {
   episodeTitle: "막차 이후의 0번 승강장",
   subjectId: "SUBJECT #0404",
 
-  // TODO: EP02 YouTube 업로드 후 실제 11자리 Video ID로 교체하세요.
-  // 예: N2_A1: "dQw4w9WgXcQ"
+  // EP02 실제 업로드된 YouTube Video ID (2026-12-03 반영 완료)
   youtubeIds: {
-    N0_INTRO: "",
-    N2_A1: "",      // ep02_panel (0404) 정답 리다이렉트 목적지
-    N3_SECRET: "",  // ep02_radio (104.4 MHz) 정답 리다이렉트 목적지
+    N0_INTRO: "tebDm4iuQPI",
+    N2_A1: "W5WbjEpcnuk",      // ep02_panel (0404) 정답 리다이렉트 목적지
+    N3_SECRET: "uRM3Hsy-lbQ",  // ep02_radio (104.4 MHz) 정답 리다이렉트 목적지
   },
 
   puzzles: {
