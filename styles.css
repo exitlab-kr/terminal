@@ -56,6 +56,105 @@ body.theme-medical_lab {
   --accent-soft: rgba(77, 212, 204, 0.15);
 }
 
+/* EP.03 Cybernetic Elevator Terminal Theme (Brushed Steel + Cold Cyan + Crimson LED) */
+body.theme-elevator_terminal {
+  --bg: #05090d;
+  --panel: #0b131b;
+  --panel-border: rgba(44, 230, 214, 0.28);
+  --text: #e4f7f8;
+  --muted: #7f9ea8;
+  --accent: #2ce6d6;
+  --accent-soft: rgba(44, 230, 214, 0.14);
+  --danger: #ff4a4a;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(44, 230, 214, 0.08), transparent 46%),
+    radial-gradient(circle at 86% 10%, rgba(255, 74, 74, 0.08), transparent 40%),
+    #05090d;
+}
+
+.elev-floor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0d1620, #070c12);
+  border: 1px solid rgba(44, 230, 214, 0.30);
+  font-family: var(--font-mono);
+}
+
+.elev-floor-led {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ff5550;
+  text-shadow: 0 0 12px rgba(255, 85, 80, 0.65);
+}
+
+.elev-floor-led.cyan {
+  color: #2ce6d6;
+  text-shadow: 0 0 12px rgba(44, 230, 214, 0.72);
+}
+
+.elev-floor-led.gold {
+  color: #f6c453;
+  text-shadow: 0 0 14px rgba(246, 196, 83, 0.75);
+}
+
+.elev-floor-meta {
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+body.theme-elevator_terminal .dos-screen {
+  border-color: rgba(44, 230, 214, 0.42);
+  background: #040a0e;
+}
+
+body.theme-elevator_terminal .freq-value {
+  color: #2ce6d6;
+  text-shadow: 0 0 14px rgba(44, 230, 214, 0.6);
+}
+
+body.theme-elevator_terminal .signal-badge {
+  border-color: rgba(44, 230, 214, 0.42);
+  color: #9ff7ee;
+}
+
+body.theme-elevator_terminal .tuner-slider {
+  accent-color: #2ce6d6;
+}
+
+body.theme-elevator_terminal .fine-btn {
+  border-color: rgba(44, 230, 214, 0.36);
+  background: rgba(44, 230, 214, 0.08);
+  color: #c8fbf6;
+}
+
+body.theme-elevator_terminal .radio-log {
+  border-color: rgba(44, 230, 214, 0.36);
+  background: rgba(44, 230, 214, 0.06);
+  font-family: var(--font-mono);
+}
+
+body.theme-elevator_terminal .key-btn.key-enter {
+  background: linear-gradient(180deg, #1b9b90, #106a62);
+  border-color: #2ce6d6;
+  color: #041312;
+}
+
+.hub-section-title {
+  margin: 18px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
 .scanlines {
   pointer-events: none;
   position: fixed;

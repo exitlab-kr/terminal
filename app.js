@@ -36,13 +36,21 @@
     document.body.className = `theme-${themeName}`;
   }
 
-  function getYoutubeUrl(nodeKey) {
-    const vid = (CFG.youtubeIds && CFG.youtubeIds[nodeKey] || "").trim();
+  function setFooterLabel(label) {
+    const el = document.getElementById("footer-episode-label");
+    if (el) el.textContent = label;
+  }
+
+  function getYoutubeUrl(nodeKey, episode = "ep02") {
+    const map = episode === "ep03"
+      ? (CFG.ep03 && CFG.ep03.youtubeIds)
+      : CFG.youtubeIds;
+    const vid = (map && map[nodeKey] || "").trim();
     return vid ? `https://youtu.be/${vid}` : null;
   }
 
-  function renderRedirectCard(container, title, subtitle, nodeKey, label) {
-    const url = getYoutubeUrl(nodeKey);
+  function renderRedirectCard(container, title, subtitle, nodeKey, label, episode = "ep02") {
+    const url = getYoutubeUrl(nodeKey, episode);
     container.classList.remove("hidden");
     if (url) {
       let sec = 3;
@@ -675,17 +683,487 @@
   }
 
   // =========================================================================
+  // EP.03 MODE A: ELEVATOR FREQUENCY TUNER (?id=ep03_tuner)
+  // =========================================================================
+  function renderElevatorTuner() {
+    const puzzle = CFG.puzzles.ep03_tuner;
+    setTheme(puzzle.theme || "elevator_terminal");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.03 멈춰버린 13층의 엘리베이터");
+    document.title = "EXIT LAB — 13F 승강기 주파수 튜너 (EP.03)";
+
+    app.innerHTML = `
+      <section class="card">
+        <p class="eyebrow">ELEVATOR INTERCOM // TELEMETRY TUNER v3.1</p>
+        <h1>비상 인터폰 주파수 튜너</h1>
+        <p class="subtitle">관제 백업 안내에서 수신한 <strong>비상 주파수(MHz)</strong>를 정확히 맞추면 암호화된 <strong>4자리 오버라이드 코드</strong>가 복호화됩니다.</p>
+
+        <div class="elev-floor-bar">
+          <div class="elev-floor-led" id="tuner-floor-led">B4 ↔ 13F</div>
+          <div class="elev-floor-meta">
+            STATUS: HALTED<br/>
+            BAND: ${puzzle.minFreq.toFixed(1)} ~ ${puzzle.maxFreq.toFixed(1)} MHz
+          </div>
+        </div>
+
+        <div class="dos-screen">
+          <div class="freq-readout">
+            <div><span class="freq-value" id="e3-freq-val">${puzzle.startFreq.toFixed(1)}</span> <span style="font-size:16px">MHz</span></div>
+            <div class="signal-badge" id="e3-sig-badge">NOISE: 96%</div>
+          </div>
+          <canvas id="scope-canvas" width="520" height="120"></canvas>
+        </div>
+
+        <input type="range" id="e3-freq-slider" class="tuner-slider" min="${puzzle.minFreq}" max="${puzzle.maxFreq}" step="0.1" value="${puzzle.startFreq}" />
+
+        <div class="fine-controls">
+          <button type="button" class="fine-btn" data-delta="-1.0">-1.0</button>
+          <button type="button" class="fine-btn" data-delta="-0.1">-0.1</button>
+          <button type="button" class="fine-btn" data-delta="0.1">+0.1</button>
+          <button type="button" class="fine-btn" data-delta="1.0">+1.0</button>
+        </div>
+
+        <button type="button" class="btn" id="e3-audio-btn">🔊 인터폰 잡음 사운드 켜기</button>
+
+        <div class="radio-log" id="e3-radio-log">
+          &gt; SCANNING TOWER CONTROL BAND ${puzzle.minFreq.toFixed(1)} ~ ${puzzle.maxFreq.toFixed(1)} MHz...<br/>
+          &gt; STATUS: CARRIER LOST // SHAFT INTERFERENCE
+        </div>
+
+        <div id="e3-decoded-box" class="redirect-box hidden">
+          <div class="eyebrow" style="color:#2ce6d6">PACKET DECRYPTED // 4-DIGIT CODE DERIVED</div>
+          <div style="font-weight:800;font-size:18px;font-family:var(--font-mono);margin-bottom:6px">
+            OVERRIDE CODE: <span style="color:#2ce6d6;letter-spacing:0.18em">${puzzle.derivedCode}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:12px">
+            • <strong>지상 비상구 탈출 코드:</strong> <code>${puzzle.derivedCode}</code> (B4 + 13F 조합)<br/>
+            • <strong>관리자 R층 히든 코드:</strong> <code>${puzzle.hiddenHintCode}</code> (주파수 <code>130.9 MHz</code> 직결)
+          </div>
+          <a class="btn btn-primary" href="?id=ep03_keypad">오버라이드 키패드로 코드 입력하기 ▶</a>
+        </div>
+      </section>
+    `;
+
+    const slider = document.getElementById("e3-freq-slider");
+    const freqVal = document.getElementById("e3-freq-val");
+    const sigBadge = document.getElementById("e3-sig-badge");
+    const floorLed = document.getElementById("tuner-floor-led");
+    const radioLog = document.getElementById("e3-radio-log");
+    const decodedBox = document.getElementById("e3-decoded-box");
+    const scope = document.getElementById("scope-canvas");
+    const sctx = scope.getContext("2d");
+
+    let currentFreq = puzzle.startFreq;
+    let locked = false;
+    let soundOn = false;
+    let noiseNode = null;
+    let noiseGain = null;
+    let carrierOsc = null;
+    let carrierGain = null;
+
+    function setupAudio() {
+      const ctx = ensureAudio();
+      if (!ctx || noiseNode) return;
+      const bufSize = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      noiseNode = ctx.createBufferSource();
+      noiseNode.buffer = buf;
+      noiseNode.loop = true;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1650;
+
+      noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.07;
+      noiseNode.connect(bp).connect(noiseGain).connect(ctx.destination);
+      noiseNode.start();
+
+      carrierOsc = ctx.createOscillator();
+      carrierOsc.type = "sine";
+      carrierOsc.frequency.value = 640;
+      carrierGain = ctx.createGain();
+      carrierGain.gain.value = 0.0;
+      carrierOsc.connect(carrierGain).connect(ctx.destination);
+      carrierOsc.start();
+    }
+
+    function updateMix(clarity) {
+      if (!soundOn || !noiseGain || !carrierGain) return;
+      noiseGain.gain.value = Math.max(0.004, (1 - clarity) * 0.08);
+      carrierGain.gain.value = clarity > 0.72 ? (clarity - 0.72) * 0.14 : 0.0;
+    }
+
+    document.getElementById("e3-audio-btn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      if (soundOn) {
+        setupAudio();
+        e.target.textContent = "🔇 인터폰 사운드 끄기";
+        updateFreq(currentFreq);
+      } else {
+        if (noiseGain) noiseGain.gain.value = 0;
+        if (carrierGain) carrierGain.gain.value = 0;
+        e.target.textContent = "🔊 인터폰 잡음 사운드 켜기";
+      }
+    });
+
+    function updateFreq(val) {
+      currentFreq = Math.min(puzzle.maxFreq, Math.max(puzzle.minFreq, Math.round(val * 10) / 10));
+      slider.value = currentFreq.toFixed(1);
+      freqVal.textContent = currentFreq.toFixed(1);
+
+      const diff = Math.abs(currentFreq - puzzle.answerFreq);
+      const clarity = Math.max(0, 1 - diff / 3.2);
+      const noisePct = Math.round((1 - clarity) * 100);
+      sigBadge.textContent = diff <= puzzle.tolerance ? "CHANNEL LOCKED" : `NOISE: ${noisePct}%`;
+      updateMix(clarity);
+
+      if (diff <= puzzle.tolerance && !locked) {
+        locked = true;
+        floorLed.textContent = "SYNC OK";
+        floorLed.className = "elev-floor-led cyan";
+        playTone(698, 0.12, "sine", 0.12);
+        setTimeout(() => playTone(1046, 0.22, "sine", 0.12), 120);
+        radioLog.innerHTML = `
+          &gt; <strong>[LOCKED: ${puzzle.answerFreq.toFixed(1)} MHz — EXIT LAB TOWER CONTROL]</strong><br/>
+          &gt; DECRYPTED PAYLOAD: B4(04) + 13F(13) =&gt; <strong>${puzzle.derivedCode}</strong><br/>
+          &gt; ADMIN OVERRIDE: FLOOR R ACCESS CODE =&gt; <strong>${puzzle.hiddenHintCode}</strong>
+        `;
+        decodedBox.classList.remove("hidden");
+      } else if (!locked) {
+        if (diff < 1.3) {
+          radioLog.innerHTML = `&gt; CARRIER DETECTED NEAR ${currentFreq.toFixed(1)} MHz...<br/>&gt; "...오버라이드 패킷 수신 중... 미세 조정이 필요합니다..."`;
+        } else {
+          radioLog.innerHTML = `&gt; TUNING ${currentFreq.toFixed(1)} MHz...<br/>&gt; STATUS: HEAVY SHAFT STATIC`;
+        }
+      }
+    }
+
+    slider.addEventListener("input", (e) => updateFreq(parseFloat(e.target.value)));
+    document.querySelectorAll(".fine-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playTone(420, 0.03, "square", 0.05);
+        updateFreq(currentFreq + parseFloat(btn.dataset.delta));
+      });
+    });
+
+    let phase = 0;
+    function drawScope() {
+      const diff = Math.abs(currentFreq - puzzle.answerFreq);
+      const clarity = Math.max(0, 1 - diff / 3.2);
+      sctx.fillStyle = "#03090d";
+      sctx.fillRect(0, 0, scope.width, scope.height);
+      sctx.strokeStyle = clarity > 0.9 ? "#6dfcf0" : "#24b8ac";
+      sctx.lineWidth = 2;
+      sctx.beginPath();
+      for (let x = 0; x < scope.width; x += 3) {
+        const cleanWave = Math.sin(x * 0.06 + phase) * 30 * clarity;
+        const staticNoise = (Math.random() - 0.5) * 60 * (1 - clarity * 0.92);
+        const y = scope.height / 2 + cleanWave + staticNoise;
+        if (x === 0) sctx.moveTo(x, y);
+        else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+      phase += 0.17;
+      requestAnimationFrame(drawScope);
+    }
+    drawScope();
+  }
+
+  // =========================================================================
+  // EP.03 MODE B: ELEVATOR OVERRIDE KEYPAD (?id=ep03_keypad — 0413 / 1309)
+  // =========================================================================
+  function renderElevatorKeypad() {
+    const puzzle = CFG.puzzles.ep03_keypad;
+    setTheme(puzzle.theme || "elevator_terminal");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.03 멈춰버린 13층의 엘리베이터");
+    document.title = "EXIT LAB — 13F 엘리베이터 오버라이드 키패드 (EP.03)";
+
+    app.innerHTML = `
+      <section class="card">
+        <p class="eyebrow">MAINTENANCE OVERRIDE // TOWER CAR-13</p>
+        <h1>13층 엘리베이터 오버라이드 키패드</h1>
+        <p class="subtitle">유지보수 패널 디지털 입력창입니다. 주파수 튜너와 승강로 단서로 도출한 <strong>4자리 오버라이드 코드</strong>를 입력하세요.</p>
+
+        <div class="elev-floor-bar">
+          <div class="elev-floor-led" id="e3-floor-led">13F HALT</div>
+          <div class="elev-floor-meta" id="e3-floor-meta">
+            BRAKE: ENGAGED<br/>
+            DUAL-BRANCH OVERRIDE READY
+          </div>
+        </div>
+
+        <div class="led-display" id="e3-led-display">_ _ _ _</div>
+        <div class="status-banner" id="e3-pad-status">ENTER 4-DIGIT OVERRIDE CODE</div>
+
+        <div class="numpad-grid" id="e3-numpad-grid">
+          ${["1","2","3","4","5","6","7","8","9","CLR","0","ENT"].map((k) => {
+            const cls = k === "ENT" ? "key-btn key-enter" : (k === "CLR" ? "key-btn key-fn" : "key-btn");
+            return `<button type="button" class="${cls}" data-key="${k}">${k}</button>`;
+          }).join("")}
+        </div>
+
+        <div id="e3-pad-redirect" class="redirect-box hidden"></div>
+
+        <div class="btn-row" style="margin-top:14px">
+          <a class="btn" href="?id=ep03_tuner">📡 주파수 튜너 열기</a>
+          <button type="button" class="btn" id="e3-pad-reset-btn">↺ 코드 다시 입력</button>
+        </div>
+      </section>
+    `;
+
+    let code = "";
+    let unlocked = false;
+    const led = document.getElementById("e3-led-display");
+    const status = document.getElementById("e3-pad-status");
+    const floorLed = document.getElementById("e3-floor-led");
+    const floorMeta = document.getElementById("e3-floor-meta");
+    const redirBox = document.getElementById("e3-pad-redirect");
+
+    function updateDisplay() {
+      const chars = [0, 1, 2, 3].map((i) => code[i] || "_");
+      led.textContent = chars.join(" ");
+    }
+
+    function submitCode() {
+      if (unlocked) return;
+      const branch = puzzle.branches[code];
+      if (branch) {
+        unlocked = true;
+        led.classList.add("unlocked");
+        status.className = "status-banner ok";
+        if (branch.ending === "hidden") {
+          floorLed.textContent = "FLOOR R";
+          floorLed.className = "elev-floor-led gold";
+          floorMeta.innerHTML = "CLEARANCE: ADMIN<br/>TARGET: SERVER DECK R";
+          status.textContent = "ADMIN OVERRIDE GRANTED — ASCENDING TO FLOOR R";
+          playTone(659, 0.1, "triangle", 0.14);
+          setTimeout(() => playTone(880, 0.12, "triangle", 0.14), 100);
+          setTimeout(() => playTone(1174, 0.24, "triangle", 0.14), 220);
+        } else {
+          floorLed.textContent = "FLOOR G";
+          floorLed.className = "elev-floor-led cyan";
+          floorMeta.innerHTML = "BRAKE: RELEASED<br/>TARGET: EMERGENCY EXIT";
+          status.textContent = "OVERRIDE GRANTED — EMERGENCY STAIRWELL UNLOCKED";
+          playTone(587, 0.1, "triangle", 0.14);
+          setTimeout(() => playTone(880, 0.22, "triangle", 0.14), 100);
+        }
+        renderRedirectCard(
+          redirBox,
+          branch.title,
+          branch.subtitle,
+          branch.targetNode,
+          branch.buttonLabel,
+          "ep03"
+        );
+      } else {
+        playTone(150, 0.24, "sawtooth", 0.13);
+        led.classList.remove("shake");
+        void led.offsetWidth;
+        led.classList.add("shake");
+        status.className = "status-banner err";
+        status.textContent = "ACCESS DENIED — 유효하지 않은 오버라이드 코드입니다";
+        code = "";
+        setTimeout(updateDisplay, 420);
+      }
+    }
+
+    document.getElementById("e3-numpad-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-key]");
+      if (!btn || unlocked) return;
+      const k = btn.dataset.key;
+      if (k === "CLR") {
+        code = "";
+        playTone(260, 0.05, "square", 0.07);
+        status.className = "status-banner";
+        status.textContent = "ENTER 4-DIGIT OVERRIDE CODE";
+        updateDisplay();
+      } else if (k === "ENT") {
+        submitCode();
+      } else if (code.length < 4) {
+        code += k;
+        playTone(440 + Number(k) * 30, 0.055, "square", 0.08);
+        updateDisplay();
+        if (code.length === 4) {
+          setTimeout(submitCode, 180);
+        }
+      }
+    });
+
+    document.getElementById("e3-pad-reset-btn").addEventListener("click", () => {
+      code = "";
+      unlocked = false;
+      led.classList.remove("unlocked");
+      floorLed.textContent = "13F HALT";
+      floorLed.className = "elev-floor-led";
+      floorMeta.innerHTML = "BRAKE: ENGAGED<br/>DUAL-BRANCH OVERRIDE READY";
+      status.className = "status-banner";
+      status.textContent = "ENTER 4-DIGIT OVERRIDE CODE";
+      redirBox.classList.add("hidden");
+      updateDisplay();
+    });
+  }
+
+  // =========================================================================
+  // EP.03 MODE C: CLEARANCE CERTIFICATE (?id=ep03_clear&ending=true|hidden)
+  // =========================================================================
+  function renderEp03ClearBadge() {
+    setTheme("elevator_terminal");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.03 멈춰버린 13층의 엘리베이터");
+    const isHidden = endingParam === "secret" || endingParam === "hidden";
+    const rankLabel = isHidden ? "HIDDEN R-FLOOR // GRADE S+" : "TRUE ENDING // GRADE A";
+    const rankShort = isHidden ? "HIDDEN R-FLOOR" : "TRUE CLEAR";
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const serial = `EXL-03-${isHidden ? "R1309" : "G0413"}-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+    const commentCode = `[EXIT LAB 공식 인증] ${CFG.subjectId} | EP.03 13층 엘리베이터 | ${rankShort} ✓ (${serial})`;
+
+    document.title = `EXIT LAB — EP.03 클리어 인증서 (${rankShort})`;
+    app.innerHTML = `
+      <section class="card">
+        <div class="cert-card ${isHidden ? "secret" : ""}">
+          <div class="cert-stamp">${rankLabel}</div>
+          <p class="eyebrow">EXIT LAB PHASE 03 CLEARANCE</p>
+          <h1>3단계 13층 엘리베이터 통과 인증서</h1>
+          <p class="subtitle">${
+            isHidden
+              ? "축하합니다! 주파수(130.9 MHz)와 관리자 코드(1309)를 완벽히 해독해 최상층 R층 관제 서버실에 진입했습니다."
+              : "축하합니다! 4자리 오버라이드 코드(0413)를 해독해 지상 비상구 계단으로 성공적으로 탈출했습니다."
+          }</p>
+
+          <div class="cert-grid">
+            <div class="cert-cell">
+              <span class="cert-label">SUBJECT ID</span>
+              <span class="cert-val">${CFG.subjectId}</span>
+            </div>
+            <div class="cert-cell">
+              <span class="cert-label">CLEARANCE RANK</span>
+              <span class="cert-val">${rankShort}</span>
+            </div>
+            <div class="cert-cell">
+              <span class="cert-label">TIMESTAMP</span>
+              <span class="cert-val">${dateStr}</span>
+            </div>
+            <div class="cert-cell">
+              <span class="cert-label">SERIAL CODE</span>
+              <span class="cert-val">${serial}</span>
+            </div>
+          </div>
+
+          <div class="copy-code-box">${commentCode}</div>
+
+          <button type="button" class="btn btn-primary" id="e3-copy-code-btn">📋 유튜브 댓글용 인증 코드 복사</button>
+          <div class="btn-row">
+            <button type="button" class="btn" id="e3-dl-card-btn">🖼 인증서 이미지 저장</button>
+            <a class="btn" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ EXIT LAB 채널 가기</a>
+          </div>
+        </div>
+      </section>
+    `;
+
+    document.getElementById("e3-copy-code-btn").addEventListener("click", async (e) => {
+      try {
+        await navigator.clipboard.writeText(commentCode);
+        playTone(740, 0.1, "sine", 0.1);
+        e.target.textContent = "✅ 복사 완료! 유튜브 댓글에 붙여넣으세요";
+      } catch {
+        prompt("아래 인증 코드를 복사해 유튜브 댓글에 붙여넣으세요:", commentCode);
+      }
+    });
+
+    document.getElementById("e3-dl-card-btn").addEventListener("click", () => {
+      const c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1350;
+      const g = c.getContext("2d");
+      g.fillStyle = isHidden ? "#110f0a" : "#050b10";
+      g.fillRect(0, 0, c.width, c.height);
+
+      const accent = isHidden ? "#f6c453" : "#2ce6d6";
+      g.strokeStyle = accent;
+      g.lineWidth = 8;
+      g.strokeRect(48, 48, c.width - 96, c.height - 96);
+
+      g.fillStyle = accent;
+      g.font = "800 34px Consolas, monospace";
+      g.fillText("EXIT LAB // PHASE 03 CLEARANCE", 104, 150);
+
+      g.fillStyle = "#ffffff";
+      g.font = "800 58px Malgun Gothic, sans-serif";
+      g.fillText("EP.03 13층 엘리베이터", 104, 260);
+      g.fillText(isHidden ? "관리자 R층 히든 엔딩 인증" : "지상 비상구 탈출 인증", 104, 340);
+
+      g.fillStyle = accent;
+      g.font = "800 42px Consolas, monospace";
+      g.fillText(rankLabel, 104, 440);
+
+      g.fillStyle = "rgba(255,255,255,0.06)";
+      g.fillRect(104, 510, 872, 420);
+      g.fillStyle = "#d4ecee";
+      g.font = "600 34px Consolas, monospace";
+      g.fillText(`SUBJECT : ${CFG.subjectId}`, 144, 600);
+      g.fillText(`RANK    : ${rankShort}`, 144, 680);
+      g.fillText(`DATE    : ${dateStr}`, 144, 760);
+      g.fillText(`SERIAL  : ${serial}`, 144, 840);
+
+      g.fillStyle = "#86a8b2";
+      g.font = "500 28px Malgun Gothic, sans-serif";
+      g.fillText("YouTube: EXIT LAB (@exitlab_kr)", 104, 1210);
+
+      const a = document.createElement("a");
+      a.download = `EXITLAB_EP03_${rankShort.replace(/\s+/g, "_")}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    });
+  }
+
+  // =========================================================================
   // HUB (No ?id parameter)
   // =========================================================================
   function renderHub() {
-    setTheme("horror");
-    document.title = "EXIT LAB — EP.02 단말기 허브";
+    setTheme("elevator_terminal");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · FIELD TERMINAL HUB");
+    document.title = "EXIT LAB — 현장 단말기 허브";
     app.innerHTML = `
       <section class="card">
         <p class="eyebrow">EXIT LAB // FIELD TERMINAL HUB</p>
-        <h1>EP.02 막차 이후의 0번 승강장</h1>
-        <p class="subtitle">유튜브 영상 설명란 및 고정 댓글에서 연결되는 4종의 인터랙티브 웹 단말기입니다. 아래 항목을 눌러 직접 테스트해 보세요.</p>
+        <h1>EXIT LAB 인터랙티브 웹 단말기</h1>
+        <p class="subtitle">유튜브 방탈출 에피소드 설명란 및 고정 댓글에서 연결되는 현장 해독 단말기 목록입니다.</p>
 
+        <div class="hub-section-title">EP.03 — 멈춰버린 13층의 엘리베이터</div>
+        <div class="hub-list">
+          <a class="hub-item" href="?id=ep03_tuner">
+            <div>
+              <div class="hub-item-title">1. 비상 인터폰 주파수 튜너</div>
+              <div class="hub-item-sub">N1_B / N2_B1 연결 · 130.9 MHz 동조 시 4자리 코드(0413 / 1309) 해독</div>
+            </div>
+            <span class="hub-tag">TUNER</span>
+          </a>
+          <a class="hub-item" href="?id=ep03_keypad">
+            <div>
+              <div class="hub-item-title">2. 13F 오버라이드 키패드 (이중 분기)</div>
+              <div class="hub-item-sub">N2_A1 / N2_C1 / N2_GATE 연결 · 0413(트루) / 1309(히든 R층)</div>
+            </div>
+            <span class="hub-tag">KEYPAD</span>
+          </a>
+          <a class="hub-item" href="?id=ep03_clear&ending=true">
+            <div>
+              <div class="hub-item-title">3-A. EP.03 트루 엔딩 인증서</div>
+              <div class="hub-item-sub">N3_TRUE 연결 · 지상 비상구 계단 탈출 인증</div>
+            </div>
+            <span class="hub-tag">TRUE</span>
+          </a>
+          <a class="hub-item" href="?id=ep03_clear&ending=hidden">
+            <div>
+              <div class="hub-item-title">3-B. EP.03 히든 R층 인증서</div>
+              <div class="hub-item-sub">N3_HIDDEN 연결 · GRADE S+ 관리자 구역 해금 인증</div>
+            </div>
+            <span class="hub-tag">HIDDEN</span>
+          </a>
+        </div>
+
+        <div class="hub-section-title">EP.02 — 막차 이후의 0번 승강장</div>
         <div class="hub-list">
           <a class="hub-item" href="?id=ep02_paper">
             <div>
@@ -710,14 +1188,14 @@
           </a>
           <a class="hub-item" href="?id=ep02_clear&ending=true">
             <div>
-              <div class="hub-item-title">4-A. 트루 엔딩 클리어 인증서</div>
+              <div class="hub-item-title">4-A. EP.02 트루 엔딩 인증서</div>
               <div class="hub-item-sub">N3_TRUE 연결 · SUBJECT #0404 인증서 & 댓글 코드 복사</div>
             </div>
             <span class="hub-tag">TRUE</span>
           </a>
           <a class="hub-item" href="?id=ep02_clear&ending=secret">
             <div>
-              <div class="hub-item-title">4-B. 히든 엔딩 클리어 인증서</div>
+              <div class="hub-item-title">4-B. EP.02 히든 엔딩 인증서</div>
               <div class="hub-item-sub">N3_SECRET 연결 · GRADE S+ 골드 인증서 발급</div>
             </div>
             <span class="hub-tag">HIDDEN</span>
@@ -732,5 +1210,8 @@
   else if (terminalId === "ep02_panel") renderNumpad();
   else if (terminalId === "ep02_radio") renderRadioTuner();
   else if (terminalId === "ep02_clear") renderClearBadge();
+  else if (terminalId === "ep03_tuner") renderElevatorTuner();
+  else if (terminalId === "ep03_keypad") renderElevatorKeypad();
+  else if (terminalId === "ep03_clear") renderEp03ClearBadge();
   else renderHub();
 })();
