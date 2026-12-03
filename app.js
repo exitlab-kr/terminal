@@ -722,7 +722,10 @@
           <button type="button" class="fine-btn" data-delta="1.0">+1.0</button>
         </div>
 
-        <button type="button" class="btn" id="e3-audio-btn">🔊 인터폰 잡음 사운드 켜기</button>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button type="button" class="btn" id="e3-audio-btn">🔊 잡음 사운드 켜기</button>
+          <button type="button" class="btn btn-primary" id="e3-decrypt-btn">🔓 신호 복호화 실행</button>
+        </div>
 
         <div class="radio-log" id="e3-radio-log">
           &gt; SCANNING TOWER CONTROL BAND ${puzzle.minFreq.toFixed(1)} ~ ${puzzle.maxFreq.toFixed(1)} MHz...<br/>
@@ -736,7 +739,7 @@
           </div>
           <div style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:12px">
             • <strong>지상 비상구 탈출 코드:</strong> <code>${puzzle.derivedCode}</code> (B4 + 13F 조합)<br/>
-            • <strong>관리자 R층 히든 코드:</strong> <code>${puzzle.hiddenHintCode}</code> (주파수 <code>130.9 MHz</code> 직결)
+            • <strong>관리자 R층 접근 힌트:</strong> 현재 동조된 관제 주파수 숫자(소수점 제외)를 키패드에 직접 입력
           </div>
           <a class="btn btn-primary" href="?id=ep03_keypad">오버라이드 키패드로 코드 입력하기 ▶</a>
         </div>
@@ -799,12 +802,12 @@
       soundOn = !soundOn;
       if (soundOn) {
         setupAudio();
-        e.target.textContent = "🔇 인터폰 사운드 끄기";
+        e.target.textContent = "🔇 잡음 사운드 끄기";
         updateFreq(currentFreq);
       } else {
         if (noiseGain) noiseGain.gain.value = 0;
         if (carrierGain) carrierGain.gain.value = 0;
-        e.target.textContent = "🔊 인터폰 잡음 사운드 켜기";
+        e.target.textContent = "🔊 잡음 사운드 켜기";
       }
     });
 
@@ -816,29 +819,48 @@
       const diff = Math.abs(currentFreq - puzzle.answerFreq);
       const clarity = Math.max(0, 1 - diff / 3.2);
       const noisePct = Math.round((1 - clarity) * 100);
-      sigBadge.textContent = diff <= puzzle.tolerance ? "CHANNEL LOCKED" : `NOISE: ${noisePct}%`;
+      sigBadge.textContent = diff <= puzzle.tolerance ? "SIGNAL LOCKED" : `NOISE: ${noisePct}%`;
       updateMix(clarity);
 
-      if (diff <= puzzle.tolerance && !locked) {
+      if (!locked) {
+        if (diff <= puzzle.tolerance) {
+          floorLed.textContent = "CARRIER";
+          floorLed.className = "elev-floor-led cyan";
+          radioLog.innerHTML = `&gt; <strong>STRONG CARRIER DETECTED AT ${currentFreq.toFixed(1)} MHz</strong><br/>&gt; [신호 복호화 실행] 버튼을 눌러 암호화 패킷을 해독하세요.`;
+        } else if (diff < 1.3) {
+          floorLed.textContent = "B4 ↔ 13F";
+          floorLed.className = "elev-floor-led";
+          radioLog.innerHTML = `&gt; CARRIER DETECTED NEAR ${currentFreq.toFixed(1)} MHz...<br/>&gt; "...오버라이드 패킷 수신 중... 미세 조정이 필요합니다..."`;
+        } else {
+          floorLed.textContent = "B4 ↔ 13F";
+          floorLed.className = "elev-floor-led";
+          radioLog.innerHTML = `&gt; TUNING ${currentFreq.toFixed(1)} MHz...<br/>&gt; STATUS: HEAVY SHAFT STATIC`;
+        }
+      }
+    }
+
+    document.getElementById("e3-decrypt-btn").addEventListener("click", () => {
+      const diff = Math.abs(currentFreq - puzzle.answerFreq);
+      if (diff <= puzzle.tolerance) {
         locked = true;
         floorLed.textContent = "SYNC OK";
         floorLed.className = "elev-floor-led cyan";
+        sigBadge.textContent = "DECRYPTED";
         playTone(698, 0.12, "sine", 0.12);
         setTimeout(() => playTone(1046, 0.22, "sine", 0.12), 120);
         radioLog.innerHTML = `
           &gt; <strong>[LOCKED: ${puzzle.answerFreq.toFixed(1)} MHz — EXIT LAB TOWER CONTROL]</strong><br/>
           &gt; DECRYPTED PAYLOAD: B4(04) + 13F(13) =&gt; <strong>${puzzle.derivedCode}</strong><br/>
-          &gt; ADMIN OVERRIDE: FLOOR R ACCESS CODE =&gt; <strong>${puzzle.hiddenHintCode}</strong>
+          &gt; [ADMIN PROTOCOL] FLOOR R KEY = CARRIER FREQ (4 DIGITS, NO DECIMAL)
         `;
         decodedBox.classList.remove("hidden");
-      } else if (!locked) {
-        if (diff < 1.3) {
-          radioLog.innerHTML = `&gt; CARRIER DETECTED NEAR ${currentFreq.toFixed(1)} MHz...<br/>&gt; "...오버라이드 패킷 수신 중... 미세 조정이 필요합니다..."`;
-        } else {
-          radioLog.innerHTML = `&gt; TUNING ${currentFreq.toFixed(1)} MHz...<br/>&gt; STATUS: HEAVY SHAFT STATIC`;
-        }
+      } else {
+        const clarity = Math.max(0, 1 - diff / 3.2);
+        const noisePct = Math.round((1 - clarity) * 100);
+        playTone(165, 0.2, "sawtooth", 0.12);
+        radioLog.innerHTML = `&gt; <strong>DECRYPTION FAILED (${currentFreq.toFixed(1)} MHz)</strong><br/>&gt; NOISE TOO HIGH (${noisePct}%) — 영상 속 관제 주파수에 정확히 맞추세요.`;
       }
-    }
+    });
 
     slider.addEventListener("input", (e) => updateFreq(parseFloat(e.target.value)));
     document.querySelectorAll(".fine-btn").forEach((btn) => {
@@ -1136,28 +1158,28 @@
           <a class="hub-item" href="?id=ep03_tuner">
             <div>
               <div class="hub-item-title">1. 비상 인터폰 주파수 튜너</div>
-              <div class="hub-item-sub">N1_B / N2_B1 연결 · 130.9 MHz 동조 시 4자리 코드(0413 / 1309) 해독</div>
+              <div class="hub-item-sub">비상 주파수 동조 및 암호화 패킷 복호화 단말기</div>
             </div>
             <span class="hub-tag">TUNER</span>
           </a>
           <a class="hub-item" href="?id=ep03_keypad">
             <div>
-              <div class="hub-item-title">2. 13F 오버라이드 키패드 (이중 분기)</div>
-              <div class="hub-item-sub">N2_A1 / N2_C1 / N2_GATE 연결 · 0413(트루) / 1309(히든 R층)</div>
+              <div class="hub-item-title">2. 13F 오버라이드 키패드</div>
+              <div class="hub-item-sub">4자리 오버라이드 코드 입력 및 비상 제동 해제</div>
             </div>
             <span class="hub-tag">KEYPAD</span>
           </a>
           <a class="hub-item" href="?id=ep03_clear&ending=true">
             <div>
               <div class="hub-item-title">3-A. EP.03 트루 엔딩 인증서</div>
-              <div class="hub-item-sub">N3_TRUE 연결 · 지상 비상구 계단 탈출 인증</div>
+              <div class="hub-item-sub">지상 비상구 탈출 완료 인증서 발급</div>
             </div>
             <span class="hub-tag">TRUE</span>
           </a>
           <a class="hub-item" href="?id=ep03_clear&ending=hidden">
             <div>
-              <div class="hub-item-title">3-B. EP.03 히든 R층 인증서</div>
-              <div class="hub-item-sub">N3_HIDDEN 연결 · GRADE S+ 관리자 구역 해금 인증</div>
+              <div class="hub-item-title">3-B. EP.03 히든 엔딩 인증서</div>
+              <div class="hub-item-sub">GRADE S+ 관리자 구역 해금 인증서 발급</div>
             </div>
             <span class="hub-tag">HIDDEN</span>
           </a>
@@ -1168,21 +1190,21 @@
           <a class="hub-item" href="?id=ep02_paper">
             <div>
               <div class="hub-item-title">1. UV 손전등 문서 스캐너</div>
-              <div class="hub-item-sub">N1_A 연결 · 숨겨진 격리 코드(0404) 및 밸브 수칙 해독</div>
+              <div class="hub-item-sub">노란 서류봉투 속 숨겨진 형광 기록 해독</div>
             </div>
             <span class="hub-tag">UV</span>
           </a>
           <a class="hub-item" href="?id=ep02_panel">
             <div>
               <div class="hub-item-title">2. 상단 점검 커버 4자리 키패드</div>
-              <div class="hub-item-sub">N2_A1_LOCK 연결 · 정답 0404 입력 시 N2_A1 자동 이동</div>
+              <div class="hub-item-sub">4자리 보안 코드 입력 및 점검 커버 해제</div>
             </div>
             <span class="hub-tag">NUMPAD</span>
           </a>
           <a class="hub-item" href="?id=ep02_radio">
             <div>
               <div class="hub-item-title">3. 기관실 무전기 주파수 다이얼</div>
-              <div class="hub-item-sub">N3_GATE 연결 · 104.4 MHz 동조 시 N3_SECRET 자동 이동</div>
+              <div class="hub-item-sub">비상 주파수 동조 및 숨겨진 음성 기록 수신</div>
             </div>
             <span class="hub-tag">TUNER</span>
           </a>
