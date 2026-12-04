@@ -5,10 +5,10 @@
   const terminalId = (params.get("id") || "").trim().toLowerCase();
   const endingParam = (params.get("ending") || "true").trim().toLowerCase();
 
-  // Optional Free Analytics (GA4) — activates automatically when config.js ga4MeasurementId is set
+  // Optional Free Analytics (GA4) — uses static gtag from index.html if present, or loads dynamically
   function initAnalytics() {
     const mid = (CFG.ga4MeasurementId || "").trim();
-    if (!mid) return;
+    if (!mid || typeof window.gtag === "function") return;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function gtag() { window.dataLayer.push(arguments); };
     const s = document.createElement("script");
