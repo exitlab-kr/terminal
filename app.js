@@ -26,7 +26,81 @@
   }
 
   initAnalytics();
-  trackEvent("terminal_open", { terminal_id: terminalId || "hub" });
+  trackEvent("terminal_open", {
+    terminal_id: terminalId || "hub",
+    utm_source: params.get("utm_source") || "direct",
+    utm_medium: params.get("utm_medium") || "none",
+    utm_campaign: params.get("utm_campaign") || "none",
+  });
+
+  // =========================================================================
+  // CASE STAMP ARCHIVE (localStorage — zero-cost episode backlog retention)
+  // =========================================================================
+  const STAMP_KEY = "exitlab_clear_stamps_v1";
+
+  function loadStamps() {
+    try {
+      return JSON.parse(localStorage.getItem(STAMP_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function recordClearStamp(epKey, rank) {
+    try {
+      const stamps = loadStamps();
+      if (stamps[epKey] === "hidden" && rank !== "hidden") return;
+      stamps[epKey] = rank;
+      localStorage.setItem(STAMP_KEY, JSON.stringify(stamps));
+    } catch {
+      // Ignore storage quota/privacy mode errors
+    }
+  }
+
+  function buildStampArchiveHtml(currentEpKey = "") {
+    const stamps = loadStamps();
+    const ep01Url = CFG.ep01 && CFG.ep01.youtubeIds && CFG.ep01.youtubeIds.N0_INTRO
+      ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
+      : CFG.channelUrl;
+    const catalog = [
+      { key: "ep01", code: "EP.01", title: "자정의 404호", url: ep01Url, pilot: true },
+      { key: "ep02", code: "EP.02", title: "0번 승강장", url: getYoutubeUrl("N0_INTRO", "ep02") },
+      { key: "ep03", code: "EP.03", title: "13층 엘리베이터", url: getYoutubeUrl("N0_INTRO", "ep03") },
+      { key: "ep04", code: "EP.04", title: "고시원 302호", url: getYoutubeUrl("N0_INTRO", "ep04") },
+    ].filter((ep) => Boolean(ep.url));
+
+    const solvedCount = catalog.filter((ep) => Boolean(stamps[ep.key])).length;
+    const chips = catalog.map((ep) => {
+      const st = stamps[ep.key];
+      const cls = st === "hidden" ? "hidden-clear" : st === "true" ? "cleared" : "";
+      const badge = st === "hidden" ? "HIDDEN S+" : st === "true" ? "CLEAR ✓" : (ep.pilot ? "PLAY ▶" : "UNSOLVED");
+      const sub = ep.key === currentEpKey
+        ? "방금 해결한 사건"
+        : st
+          ? "다시 플레이하기 ▶"
+          : "유튜브 본편 도전 ▶";
+      return `
+        <a class="stamp-chip ${cls}" href="${ep.url}" target="_blank" rel="noopener">
+          <div class="stamp-ep">
+            <span>${ep.code}</span>
+            <span class="stamp-status">${badge}</span>
+          </div>
+          <div class="stamp-title">${ep.title}</div>
+          <div class="stamp-sub">${sub}</div>
+        </a>
+      `;
+    }).join("");
+
+    return `
+      <div class="stamp-panel">
+        <div class="stamp-head">
+          <span>CASE STAMP ARCHIVE</span>
+          <strong>해결 스탬프 ${solvedCount} / ${catalog.length}</strong>
+        </div>
+        <div class="stamp-grid">${chips}</div>
+      </div>
+    `;
+  }
 
   // Lightweight Web Audio API synth (zero external audio files needed!)
   let audioCtx = null;
@@ -605,6 +679,7 @@
   function renderClearBadge() {
     setTheme("medical_lab");
     const isSecret = endingParam === "secret" || endingParam === "hidden";
+    recordClearStamp("ep02", isSecret ? "hidden" : "true");
     const rankLabel = isSecret ? "HIDDEN ENDING // GRADE S+" : "TRUE ENDING // GRADE A";
     const rankShort = isSecret ? "HIDDEN CLEAR" : "TRUE CLEAR";
     const now = new Date();
@@ -648,10 +723,12 @@
             <a class="btn" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ EXIT LAB 채널 가기</a>
           </div>
         </div>
+        ${buildStampArchiveHtml("ep02")}
       </section>
     `;
 
     document.getElementById("copy-code-btn").addEventListener("click", async (e) => {
+      trackEvent("report_copied", { episode: "ep02", source: isSecret ? "cert_hidden" : "cert_true" });
       try {
         await navigator.clipboard.writeText(commentCode);
         playTone(720, 0.1, "sine", 0.1);
@@ -1059,6 +1136,7 @@
     setTheme("elevator_terminal");
     setFooterLabel("EXIT LAB (@exitlab_kr) · EP.03 멈춰버린 13층의 엘리베이터");
     const isHidden = endingParam === "secret" || endingParam === "hidden";
+    recordClearStamp("ep03", isHidden ? "hidden" : "true");
     const rankLabel = isHidden ? "HIDDEN R-FLOOR // GRADE S+" : "TRUE ENDING // GRADE A";
     const rankShort = isHidden ? "HIDDEN R-FLOOR" : "TRUE CLEAR";
     const now = new Date();
@@ -1106,10 +1184,12 @@
             <a class="btn" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ EXIT LAB 채널 가기</a>
           </div>
         </div>
+        ${buildStampArchiveHtml("ep03")}
       </section>
     `;
 
     document.getElementById("e3-copy-code-btn").addEventListener("click", async (e) => {
+      trackEvent("report_copied", { episode: "ep03", source: isHidden ? "cert_hidden" : "cert_true" });
       try {
         await navigator.clipboard.writeText(commentCode);
         playTone(740, 0.1, "sine", 0.1);
@@ -1443,6 +1523,7 @@
     setTheme("gosiwon_notebook");
     setFooterLabel("EXIT LAB (@exitlab_kr) · EP.04 고시원 302호: 벽 너머의 거짓말");
     const isHidden = endingParam === "secret" || endingParam === "hidden";
+    recordClearStamp("ep04", isHidden ? "hidden" : "true");
     const rankLabel = isHidden ? "HIDDEN SECTOR G3 // GRADE S+" : "TRUE ENDING // GRADE A";
     const rankShort = isHidden ? "HIDDEN G3" : "TRUE CLEAR";
     const now = new Date();
@@ -1505,6 +1586,7 @@
             <a class="btn" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ EXIT LAB 채널 가기</a>
           </div>
         </div>
+        ${buildStampArchiveHtml("ep04")}
       </section>
     `;
 
@@ -1609,6 +1691,8 @@
         <p class="eyebrow">EXIT LAB // FIELD TERMINAL HUB</p>
         <h1>EXIT LAB 인터랙티브 현장 단말기</h1>
         <p class="subtitle">스포일러 방지를 위해 엔딩 인증서와 단서 해독 페이지는 유튜브 영상 내 링크로만 개방됩니다. 먼저 유튜브 본편을 플레이해 주세요.</p>
+
+        ${buildStampArchiveHtml()}
 
         ${ep04Block}
 

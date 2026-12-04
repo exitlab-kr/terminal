@@ -664,3 +664,292 @@ h1 {
 .hidden {
   display: none !important;
 }
+
+/* =========================================================================
+   EP.04 THEME: GOSIWON 302 CASE NOTEBOOK (Dark Charcoal + Warm Ivory Paper)
+   ========================================================================= */
+body.theme-gosiwon_notebook {
+  --bg: #11100e;
+  --panel: #1b1916;
+  --panel-border: #353028;
+  --text: #f2eadc;
+  --muted: #aba08e;
+  --accent: #e2a857;
+  --accent-soft: rgba(226, 168, 87, 0.16);
+  --ok: #5bc496;
+  --danger: #df5b53;
+}
+
+.nb-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.nb-tab {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nb-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.nb-section-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin: 14px 0 8px;
+  text-transform: uppercase;
+}
+
+.suspect-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.suspect-card {
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 250, 240, 0.03);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.suspect-card.selected {
+  border-color: var(--accent);
+  background: rgba(226, 168, 87, 0.11);
+}
+
+.suspect-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.suspect-name {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.suspect-place {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.time-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #e6d7be;
+}
+
+.suspect-quote {
+  font-size: 12.2px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.evidence-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.evidence-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 250, 240, 0.03);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.evidence-card.checked {
+  border-color: var(--accent);
+  background: rgba(226, 168, 87, 0.12);
+}
+
+.ev-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+.ev-title {
+  font-weight: 700;
+  font-size: 13.2px;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.ev-detail {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.48;
+}
+
+.nb-feedback {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.nb-feedback.err {
+  border-color: var(--danger);
+  background: rgba(223, 91, 83, 0.12);
+  color: #ffd5d2;
+}
+
+.nb-feedback.ok {
+  border-color: var(--ok);
+  background: rgba(91, 196, 150, 0.12);
+  color: #e2fff1;
+}
+
+.wordle-box {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-mono);
+  font-size: 11.8px;
+  line-height: 1.55;
+  color: #f3e8d2;
+  white-space: pre-wrap;
+}
+
+/* Case Stamp Archive (Episode Backlog Retention) */
+.stamp-panel {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.stamp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.stamp-head strong {
+  color: var(--accent);
+}
+
+.stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stamp-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.stamp-chip:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.stamp-chip.cleared {
+  border-color: rgba(91, 196, 150, 0.55);
+  background: rgba(91, 196, 150, 0.1);
+}
+
+.stamp-chip.hidden-clear {
+  border-color: rgba(246, 196, 83, 0.72);
+  background: rgba(246, 196, 83, 0.12);
+}
+
+.stamp-ep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.stamp-status {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+
+.stamp-chip.cleared .stamp-status {
+  background: rgba(91, 196, 150, 0.22);
+  color: #7ee8ba;
+}
+
+.stamp-chip.hidden-clear .stamp-status {
+  background: rgba(246, 196, 83, 0.24);
+  color: #f6c453;
+}
+
+.stamp-title {
+  font-size: 12.2px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stamp-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
