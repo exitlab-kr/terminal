@@ -44,16 +44,16 @@ window.EXITLAB_CONFIG = {
     },
   },
 
-  // EP04 《고시원 302호: 벽 너머의 거짓말》 YouTube Video ID (업로드 후 11자리 ID 입력)
+  // EP04 《고시원 302호: 벽 너머의 거짓말》 YouTube Video ID (2026-12-04 반영 완료)
   ep04: {
     episodeCode: "EP.04",
     episodeTitle: "고시원 302호: 벽 너머의 거짓말",
     theme: "gosiwon_notebook",
     youtubeIds: {
-      N0_INTRO: "",
-      N2_GATE: "",
-      N3_TRUE: "",    // 303호 협조 옥상 자물쇠 0305 탈출 목적지
-      N3_HIDDEN: "",  // True Gatekeeping: 추리 수첩 히든 탭(0404) 전용 개방 링크
+      N0_INTRO: "dPT553GV500",
+      N2_GATE: "dc-B50FEc3I",
+      N3_TRUE: "JI8QInCm2nM",    // 303호 협조 옥상 자물쇠 0305 탈출 목적지
+      N3_HIDDEN: "rY6P34ET-cA",  // True Gatekeeping: 추리 수첩 히든 탭(0404) 전용 개방 링크
     },
   },
 
