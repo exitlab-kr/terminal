@@ -5,6 +5,29 @@
   const terminalId = (params.get("id") || "").trim().toLowerCase();
   const endingParam = (params.get("ending") || "true").trim().toLowerCase();
 
+  // Optional Free Analytics (GA4) — activates automatically when config.js ga4MeasurementId is set
+  function initAnalytics() {
+    const mid = (CFG.ga4MeasurementId || "").trim();
+    if (!mid) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function gtag() { window.dataLayer.push(arguments); };
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(mid)}`;
+    document.head.appendChild(s);
+    window.gtag("js", new Date());
+    window.gtag("config", mid, { page_title: `EXIT LAB ${terminalId || "hub"}` });
+  }
+
+  function trackEvent(eventName, eventParams = {}) {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", eventName, eventParams);
+    }
+  }
+
+  initAnalytics();
+  trackEvent("terminal_open", { terminal_id: terminalId || "hub" });
+
   // Lightweight Web Audio API synth (zero external audio files needed!)
   let audioCtx = null;
   function ensureAudio() {
@@ -42,9 +65,11 @@
   }
 
   function getYoutubeUrl(nodeKey, episode = "ep02") {
-    const map = episode === "ep03"
-      ? (CFG.ep03 && CFG.ep03.youtubeIds)
-      : CFG.youtubeIds;
+    const map = episode === "ep04"
+      ? (CFG.ep04 && CFG.ep04.youtubeIds)
+      : episode === "ep03"
+        ? (CFG.ep03 && CFG.ep03.youtubeIds)
+        : CFG.youtubeIds;
     const vid = (map && map[nodeKey] || "").trim();
     return vid ? `https://youtu.be/${vid}` : null;
   }
@@ -1141,88 +1166,524 @@
   }
 
   // =========================================================================
-  // HUB (No ?id parameter)
+  // EP.04 MODE A: GOSIWON 302 CASE NOTEBOOK (?id=ep04_notebook)
+  // True Gatekeeping: N3_HIDDEN unlocked ONLY via 0404 verification in Tab 2
+  // =========================================================================
+  function renderEp04Notebook() {
+    const puzzle = CFG.puzzles.ep04_notebook;
+    setTheme(puzzle.theme || "gosiwon_notebook");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.04 고시원 302호: 벽 너머의 거짓말");
+    document.title = "EXIT LAB — 302호 사건 현장 추리 수첩 (EP.04)";
+
+    app.innerHTML = `
+      <section class="card">
+        <p class="eyebrow">CASE FILE #04 // GOSIWON 302 FIELD NOTEBOOK</p>
+        <h1>302호 사건 현장 추리 수첩</h1>
+        <p class="subtitle">301호·303호·총무의 진술과 5가지 현장 증거를 대조해 <strong>거짓말쟁이와 결정적 모순 2건</strong>을 밝혀내세요. 검증을 통과하면 303호의 협조를 얻을 수 있습니다.</p>
+
+        <div class="nb-tabs">
+          <button type="button" class="nb-tab active" id="e4-tab-deduce">🔍 거짓말 대조 검증</button>
+          <button type="button" class="nb-tab" id="e4-tab-hidden">🗂 히든 기록 조회</button>
+        </div>
+
+        <div id="e4-panel-deduce">
+          <div class="nb-section-label">STEP 1. 거짓말쟁이 용의자 지목 (1명 선택)</div>
+          <div class="suspect-grid" id="e4-suspect-grid">
+            ${puzzle.suspects.map((s) => `
+              <div class="suspect-card" data-suspect="${s.id}">
+                <div class="suspect-head">
+                  <span class="suspect-name">${s.name}</span>
+                  <span class="suspect-place">${s.place}</span>
+                </div>
+                <div class="tag-row">
+                  ${s.tags.map((t) => `<span class="time-tag">${t}</span>`).join("")}
+                </div>
+                <div class="suspect-quote">${s.quote}</div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="nb-section-label">STEP 2. 결정적 모순 증거 선택 (정확히 2개 체크)</div>
+          <div class="evidence-grid" id="e4-evidence-grid">
+            ${puzzle.evidences.map((ev) => `
+              <div class="evidence-card" data-ev="${ev.id}">
+                <span class="ev-badge">${ev.id}</span>
+                <div>
+                  <div class="ev-title">${ev.title}</div>
+                  <div class="ev-detail">${ev.detail}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <button type="button" class="btn btn-primary" id="e4-verify-btn" style="margin-top:14px">🔍 거짓말 대조 확인</button>
+          <div id="e4-deduce-feedback" class="nb-feedback hidden"></div>
+        </div>
+
+        <div id="e4-panel-hidden" class="hidden">
+          <div class="nb-section-label">CONFIDENTIAL ARCHIVE // SECTOR G3</div>
+          <p class="subtitle" style="margin-bottom:12px">302호 방 안에서 친구가 숨겨둔 <strong>4자리 비밀 번호</strong>를 찾으셨다면 아래에 입력하세요. 검증을 통과하면 유튜브 최종 화면에는 노출되지 않는 <strong>히든 엔딩 전용 경로</strong>가 개방됩니다.</p>
+
+          <div class="led-display" id="e4-hid-led">_ _ _ _</div>
+          <div class="status-banner" id="e4-hid-status">ENTER 4-DIGIT ARCHIVE CODE</div>
+
+          <div class="numpad-grid" id="e4-hid-grid">
+            ${["1","2","3","4","5","6","7","8","9","CLR","0","ENT"].map((k) => {
+              const cls = k === "ENT" ? "key-btn key-enter" : (k === "CLR" ? "key-btn key-fn" : "key-btn");
+              return `<button type="button" class="${cls}" data-key="${k}">${k}</button>`;
+            }).join("")}
+          </div>
+
+          <div id="e4-hidden-result" class="nb-feedback ok hidden"></div>
+        </div>
+      </section>
+    `;
+
+    // Tab switching
+    const tabDeduce = document.getElementById("e4-tab-deduce");
+    const tabHidden = document.getElementById("e4-tab-hidden");
+    const panelDeduce = document.getElementById("e4-panel-deduce");
+    const panelHidden = document.getElementById("e4-panel-hidden");
+
+    tabDeduce.addEventListener("click", () => {
+      tabDeduce.classList.add("active");
+      tabHidden.classList.remove("active");
+      panelDeduce.classList.remove("hidden");
+      panelHidden.classList.add("hidden");
+    });
+    tabHidden.addEventListener("click", () => {
+      tabHidden.classList.add("active");
+      tabDeduce.classList.remove("active");
+      panelHidden.classList.remove("hidden");
+      panelDeduce.classList.add("hidden");
+    });
+
+    // Tab 1: Deduction board state
+    let selectedSuspect = null;
+    const selectedEv = new Set();
+    const feedback = document.getElementById("e4-deduce-feedback");
+
+    document.getElementById("e4-suspect-grid").addEventListener("click", (e) => {
+      const card = e.target.closest(".suspect-card");
+      if (!card) return;
+      playTone(460, 0.04, "sine", 0.06);
+      selectedSuspect = card.dataset.suspect;
+      document.querySelectorAll(".suspect-card").forEach((el) =>
+        el.classList.toggle("selected", el.dataset.suspect === selectedSuspect)
+      );
+    });
+
+    document.getElementById("e4-evidence-grid").addEventListener("click", (e) => {
+      const card = e.target.closest(".evidence-card");
+      if (!card) return;
+      const id = card.dataset.ev;
+      playTone(540, 0.04, "sine", 0.06);
+      if (selectedEv.has(id)) {
+        selectedEv.delete(id);
+        card.classList.remove("checked");
+      } else {
+        if (selectedEv.size >= 2) {
+          const oldest = selectedEv.values().next().value;
+          selectedEv.delete(oldest);
+          document.querySelector(`.evidence-card[data-ev='${oldest}']`)?.classList.remove("checked");
+        }
+        selectedEv.add(id);
+        card.classList.add("checked");
+      }
+    });
+
+    document.getElementById("e4-verify-btn").addEventListener("click", () => {
+      feedback.classList.remove("hidden", "ok", "err");
+      if (!selectedSuspect || selectedEv.size !== 2) {
+        playTone(170, 0.18, "sawtooth", 0.1);
+        feedback.classList.add("err");
+        feedback.innerHTML = "<strong>선택 미완료:</strong> 거짓말쟁이 용의자 <strong>1명</strong>과 결정적 모순 증거 <strong>2개</strong>를 모두 선택한 뒤 확인을 눌러주세요.";
+        return;
+      }
+
+      const pair = [...selectedEv].sort();
+      const isPairValid = puzzle.validEvidencePairs.some(
+        (vp) => vp[0] === pair[0] && vp[1] === pair[1]
+      );
+
+      if (selectedSuspect === "301") {
+        playTone(170, 0.2, "sawtooth", 0.11);
+        feedback.classList.add("err");
+        feedback.innerHTML = "<strong>추리 재검토 (301호 결백):</strong> 세탁실 보드(<code>23:50</code>) + 표준 45분 코스(<code>00:35</code> 종료)와 갓 빤 축축한 빨래가 301호의 <code>00:40</code> 진술과 완벽히 일치합니다. <code>00:20</code> 쿵 소리 역시 침입 시각과 맞아떨어집니다.";
+        return;
+      }
+      if (selectedSuspect === "303") {
+        playTone(170, 0.2, "sawtooth", 0.11);
+        feedback.classList.add("err");
+        feedback.innerHTML = "<strong>추리 재검토 (303호 결백):</strong> 쓰레기통의 <code>00:12</code> 편의점 영수증과 신발장의 젖은 우산이 303호의 <code>00:15</code> 귀가를 입증합니다. <code>00:22</code> 발소리는 옥상으로 피신한 친구의 소리였습니다.";
+        return;
+      }
+
+      if (selectedSuspect === puzzle.liarId && isPairValid) {
+        playTone(659, 0.1, "triangle", 0.12);
+        setTimeout(() => playTone(880, 0.2, "triangle", 0.12), 110);
+        const trueUrl = getYoutubeUrl("N3_TRUE", "ep04");
+        const introUrl = getYoutubeUrl("N0_INTRO", "ep04") || CFG.channelUrl;
+        const shareReport = [
+          "[EXIT LAB 사건 보고서 #04]",
+          "고시원 302호: 벽 너머의 거짓말",
+          "🔍 거짓말쟁이 검거 완료 (모순 2/2)",
+          "🔓 탈출 코드 해독 성공 ████",
+          `당신도 빠져나올 수 있을까? ▶ ${introUrl}`,
+        ].join("\n");
+        trackEvent("puzzle_solved", { episode: "ep04", mode: "deduce_true" });
+
+        feedback.classList.add("ok");
+        feedback.innerHTML = `
+          <div class="eyebrow" style="color:#5bc496">CONTRADICTION VERIFIED // 303호 협조 해금</div>
+          <div style="font-weight:800;font-size:15px;margin-bottom:6px">거짓말쟁이 검거 완료 — 303호가 문을 열고 협조합니다!</div>
+          <div style="font-size:12.8px;line-height:1.6;margin-bottom:10px">
+            <em>[303호]</em> "진짜 총무님이 거짓말을 한 거였군요...! 저번에 옥상 빨래 널러 갈 때 봤는데, 옥상 철문 공용 자물쇠 번호가 <strong style="color:#e2a857;font-family:var(--font-mono);font-size:15px">${puzzle.rooftopCode}</strong>이었어요! 어서 위로 올라가세요!"
+          </div>
+          <div class="wordle-box" id="e4-wordle-preview">${shareReport}</div>
+          <div class="btn-row" style="margin-top:10px">
+            <button type="button" class="btn" id="e4-copy-report-btn">📋 사건 보고서 복사</button>
+            ${
+              trueUrl
+                ? `<a class="btn btn-ok" href="${trueUrl}">옥상 자물쇠 탈출 영상 ▶</a>`
+                : `<span class="btn" style="opacity:0.75;cursor:default">유튜브 N2_GATE → [B] 선택</span>`
+            }
+          </div>
+        `;
+        document.getElementById("e4-copy-report-btn").addEventListener("click", async (ev) => {
+          trackEvent("report_copied", { episode: "ep04", source: "notebook" });
+          try {
+            await navigator.clipboard.writeText(shareReport);
+            playTone(740, 0.08, "sine", 0.09);
+            ev.target.textContent = "✅ 보고서 복사 완료!";
+          } catch {
+            prompt("아래 스포일러 없는 사건 보고서를 복사하세요:", shareReport);
+          }
+        });
+      } else {
+        playTone(170, 0.2, "sawtooth", 0.11);
+        feedback.classList.add("err");
+        feedback.innerHTML = "<strong>용의자는 정확하지만 증거 조합이 부족합니다:</strong> 총무의 <code>00:00~00:30 총무실 체류</code> 및 <code>00:26 302호 자진 퇴실</code> 주장을 직접 깨뜨리는 <strong>신발장 302호 칸(E3), 총무실 CCTV(E4), 낚싯줄·예비열쇠(E5)</strong> 중 결정적 증거 2건을 골라 보세요.";
+      }
+    });
+
+    // Tab 2: Hidden Gatekeeping Keypad (0404 -> Exclusive N3_HIDDEN URL)
+    let hCode = "";
+    const hLed = document.getElementById("e4-hid-led");
+    const hStatus = document.getElementById("e4-hid-status");
+    const hResult = document.getElementById("e4-hidden-result");
+
+    function updateHLed() {
+      hLed.textContent = [0, 1, 2, 3].map((i) => hCode[i] || "_").join(" ");
+    }
+
+    function submitHiddenCode() {
+      if (hCode === puzzle.hiddenCode) {
+        hLed.classList.add("unlocked");
+        hStatus.className = "status-banner ok";
+        hStatus.textContent = "ARCHIVE UNLOCKED — SECTOR G3 HIDDEN FILE";
+        playTone(659, 0.1, "triangle", 0.13);
+        setTimeout(() => playTone(880, 0.12, "triangle", 0.13), 100);
+        setTimeout(() => playTone(1174, 0.22, "triangle", 0.13), 210);
+
+        const hiddenUrl = getYoutubeUrl("N3_HIDDEN", "ep04");
+        trackEvent("puzzle_solved", { episode: "ep04", mode: "hidden_gate" });
+        hResult.classList.remove("hidden");
+        hResult.innerHTML = `
+          <div class="eyebrow" style="color:#e2a857">TRUE GATEKEEPING // HIDDEN ARCHIVE UNLOCKED</div>
+          <div style="font-weight:800;font-size:15px;margin-bottom:6px">EXIT LAB — 생활 관찰 구역 G3 기밀 대장 확인!</div>
+          <div style="font-size:12.5px;line-height:1.6;margin-bottom:10px">
+            • 분류 코드: <code>SECTOR G3 / SUBJECT #0404</code><br/>
+            • 연계 기록: <code>404호 객실 → 0번 승강장 → 13F R층 → 고시원 302호</code><br/>
+            • 아래 버튼은 유튜브 최종 화면에 노출되지 않는 <strong>히든 엔딩 전용 비밀 링크</strong>입니다.
+          </div>
+          ${
+            hiddenUrl
+              ? `<a class="btn btn-primary" href="${hiddenUrl}">히든 엔딩 — 총무실 기밀 대장 영상으로 직행 ▶</a>`
+              : `<div style="font-size:12px;color:var(--muted)"><em>※ EP.04 업로드 완료 후 <code>config.js</code>의 <code>ep04.youtubeIds.N3_HIDDEN</code>을 연결하면 히든 엔딩 비밀 영상 버튼이 즉시 활성화됩니다.</em></div>`
+          }
+        `;
+      } else {
+        playTone(155, 0.22, "sawtooth", 0.12);
+        hLed.classList.remove("shake");
+        void hLed.offsetWidth;
+        hLed.classList.add("shake");
+        hStatus.className = "status-banner err";
+        hStatus.textContent = "ACCESS DENIED — 302호 책상 아래 숨겨진 번호를 확인하세요";
+        hCode = "";
+        setTimeout(updateHLed, 420);
+      }
+    }
+
+    document.getElementById("e4-hid-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-key]");
+      if (!btn) return;
+      const k = btn.dataset.key;
+      if (k === "CLR") {
+        hCode = "";
+        hLed.classList.remove("unlocked");
+        hStatus.className = "status-banner";
+        hStatus.textContent = "ENTER 4-DIGIT ARCHIVE CODE";
+        playTone(260, 0.05, "square", 0.06);
+        updateHLed();
+      } else if (k === "ENT") {
+        submitHiddenCode();
+      } else if (hCode.length < 4) {
+        hCode += k;
+        playTone(430 + Number(k) * 28, 0.05, "square", 0.07);
+        updateHLed();
+      }
+    });
+  }
+
+  // =========================================================================
+  // EP.04 MODE B: CLEARANCE CERTIFICATE (?id=ep04_clear&ending=true|hidden)
+  // =========================================================================
+  function renderEp04ClearBadge() {
+    setTheme("gosiwon_notebook");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.04 고시원 302호: 벽 너머의 거짓말");
+    const isHidden = endingParam === "secret" || endingParam === "hidden";
+    const rankLabel = isHidden ? "HIDDEN SECTOR G3 // GRADE S+" : "TRUE ENDING // GRADE A";
+    const rankShort = isHidden ? "HIDDEN G3" : "TRUE CLEAR";
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const serial = `EXL-04-${isHidden ? "HIDG3" : "TRUE4"}-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+    const introUrl = getYoutubeUrl("N0_INTRO", "ep04") || CFG.channelUrl;
+    const shareReport = isHidden
+      ? [
+          "[EXIT LAB 사건 보고서 #04]",
+          "고시원 302호: 벽 너머의 거짓말",
+          "🗂 히든 엔딩 해금 완료 (GRADE S+)",
+          `인증번호: ${serial}`,
+          `당신도 진실을 찾을 수 있을까? ▶ ${introUrl}`,
+        ].join("\n")
+      : [
+          "[EXIT LAB 사건 보고서 #04]",
+          "고시원 302호: 벽 너머의 거짓말",
+          "🔍 거짓말쟁이 검거 완료 (모순 2/2)",
+          "🔓 탈출 코드 해독 성공 ████",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+    document.title = `EXIT LAB — EP.04 클리어 인증서 (${rankShort})`;
+    app.innerHTML = `
+      <section class="card">
+        <div class="cert-card ${isHidden ? "secret" : ""}">
+          <div class="cert-stamp">${rankLabel}</div>
+          <p class="eyebrow">EXIT LAB PHASE 04 CLEARANCE</p>
+          <h1>4단계 고시원 302호 사건 해결 인증서</h1>
+          <p class="subtitle">${
+            isHidden
+              ? "축하합니다! 숨겨진 기록 번호를 해독해 생활 관찰 구역 G3의 진실에 도달했습니다."
+              : "축하합니다! 3층 거짓 알리바이의 모순을 완벽히 간파하고 친구와 함께 옥상으로 탈출했습니다."
+          }</p>
+
+          <div class="cert-grid">
+            <div class="cert-cell">
+              <span class="cert-label">SUBJECT ID</span>
+              <span class="cert-val">${CFG.subjectId}</span>
+            </div>
+            <div class="cert-cell">
+              <span class="cert-label">CLEARANCE RANK</span>
+              <span class="cert-val">${rankShort}</span>
+            </div>
+            <div class="cert-cell">
+              <span class="cert-label">TIMESTAMP</span>
+              <span class="cert-val">${dateStr}</span>
+            </div>
+            <div class="cert-cell">
+              <span class="cert-label">SERIAL CODE</span>
+              <span class="cert-val">${serial}</span>
+            </div>
+          </div>
+
+          <div class="wordle-box">${shareReport}</div>
+
+          <button type="button" class="btn btn-primary" id="e4-copy-cert-btn" style="margin-top:10px">📋 스포일러 없는 사건 보고서 복사</button>
+          <div class="btn-row">
+            <button type="button" class="btn" id="e4-dl-cert-btn">🖼 인증서 이미지 저장</button>
+            <a class="btn" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ EXIT LAB 채널 가기</a>
+          </div>
+        </div>
+      </section>
+    `;
+
+    document.getElementById("e4-copy-cert-btn").addEventListener("click", async (e) => {
+      trackEvent("report_copied", { episode: "ep04", source: isHidden ? "cert_hidden" : "cert_true" });
+      try {
+        await navigator.clipboard.writeText(shareReport);
+        playTone(740, 0.1, "sine", 0.1);
+        e.target.textContent = "✅ 복사 완료! 댓글이나 SNS에 공유해 보세요";
+      } catch {
+        prompt("아래 사건 보고서를 복사해 공유해 보세요:", shareReport);
+      }
+    });
+
+    document.getElementById("e4-dl-cert-btn").addEventListener("click", () => {
+      const c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1350;
+      const g = c.getContext("2d");
+      g.fillStyle = isHidden ? "#130f0a" : "#11100e";
+      g.fillRect(0, 0, c.width, c.height);
+
+      const accent = isHidden ? "#f6c453" : "#e2a857";
+      g.strokeStyle = accent;
+      g.lineWidth = 8;
+      g.strokeRect(48, 48, c.width - 96, c.height - 96);
+
+      g.fillStyle = accent;
+      g.font = "800 34px Consolas, monospace";
+      g.fillText("EXIT LAB // PHASE 04 CLEARANCE", 104, 150);
+
+      g.fillStyle = "#f2eadc";
+      g.font = "800 58px Malgun Gothic, sans-serif";
+      g.fillText("EP.04 고시원 302호", 104, 260);
+      g.fillText(isHidden ? "관찰 구역 G3 히든 인증" : "거짓 알리바이 해결 인증", 104, 340);
+
+      g.fillStyle = accent;
+      g.font = "800 42px Consolas, monospace";
+      g.fillText(rankLabel, 104, 440);
+
+      g.fillStyle = "rgba(255,255,255,0.06)";
+      g.fillRect(104, 510, 872, 420);
+      g.fillStyle = "#efe5d2";
+      g.font = "600 34px Consolas, monospace";
+      g.fillText(`SUBJECT : ${CFG.subjectId}`, 144, 600);
+      g.fillText(`RANK    : ${rankShort}`, 144, 680);
+      g.fillText(`DATE    : ${dateStr}`, 144, 760);
+      g.fillText(`SERIAL  : ${serial}`, 144, 840);
+
+      g.fillStyle = "#aba08e";
+      g.font = "500 28px Malgun Gothic, sans-serif";
+      g.fillText("YouTube: EXIT LAB (@exitlab_kr)", 104, 1210);
+
+      const a = document.createElement("a");
+      a.download = `EXITLAB_EP04_${rankShort.replace(/\s+/g, "_")}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    });
+  }
+
+  // =========================================================================
+  // HUB (No ?id parameter) — Spoiler-Free Public Index
+  // (Clear certificates, spoiler clues, and unreleased episodes are hidden here
+  //  and remain accessible only via direct ?id=... links inside YouTube videos.)
   // =========================================================================
   function renderHub() {
-    setTheme("elevator_terminal");
+    setTheme("gosiwon_notebook");
     setFooterLabel("EXIT LAB (@exitlab_kr) · FIELD TERMINAL HUB");
     document.title = "EXIT LAB — 현장 단말기 허브";
+
+    const ep04Intro = getYoutubeUrl("N0_INTRO", "ep04");
+    const ep03Intro = getYoutubeUrl("N0_INTRO", "ep03");
+    const ep02Intro = getYoutubeUrl("N0_INTRO", "ep02");
+    const ep01Intro = CFG.ep01 && CFG.ep01.youtubeIds && CFG.ep01.youtubeIds.N0_INTRO
+      ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
+      : null;
+
+    const ep04Block = ep04Intro
+      ? `
+        <div class="hub-section-title">EP.04 — 고시원 302호: 벽 너머의 거짓말</div>
+        <div class="hub-list">
+          <a class="hub-item" href="${ep04Intro}" target="_blank" rel="noopener">
+            <div>
+              <div class="hub-item-title">▶ EP.04 유튜브 본편 시작하기</div>
+              <div class="hub-item-sub">영상을 플레이하며 단서를 모은 뒤 단말기에 접속하세요</div>
+            </div>
+            <span class="hub-tag">PLAY</span>
+          </a>
+          <a class="hub-item" href="?id=ep04_notebook">
+            <div>
+              <div class="hub-item-title">302호 사건 현장 추리 수첩</div>
+              <div class="hub-item-sub">3인 진술·현장 단서 대조 및 기밀 기록 조회 단말기</div>
+            </div>
+            <span class="hub-tag">NOTEBOOK</span>
+          </a>
+        </div>
+      `
+      : "";
+
     app.innerHTML = `
       <section class="card">
         <p class="eyebrow">EXIT LAB // FIELD TERMINAL HUB</p>
-        <h1>EXIT LAB 인터랙티브 웹 단말기</h1>
-        <p class="subtitle">유튜브 방탈출 에피소드 설명란 및 고정 댓글에서 연결되는 현장 해독 단말기 목록입니다.</p>
+        <h1>EXIT LAB 인터랙티브 현장 단말기</h1>
+        <p class="subtitle">스포일러 방지를 위해 엔딩 인증서와 단서 해독 페이지는 유튜브 영상 내 링크로만 개방됩니다. 먼저 유튜브 본편을 플레이해 주세요.</p>
+
+        ${ep04Block}
 
         <div class="hub-section-title">EP.03 — 멈춰버린 13층의 엘리베이터</div>
         <div class="hub-list">
+          ${
+            ep03Intro
+              ? `<a class="hub-item" href="${ep03Intro}" target="_blank" rel="noopener">
+                  <div>
+                    <div class="hub-item-title">▶ EP.03 유튜브 본편 시작하기</div>
+                    <div class="hub-item-sub">1인칭 엘리베이터 인터랙티브 방탈출</div>
+                  </div>
+                  <span class="hub-tag">PLAY</span>
+                </a>`
+              : ""
+          }
           <a class="hub-item" href="?id=ep03_tuner">
             <div>
-              <div class="hub-item-title">1. 비상 인터폰 주파수 튜너</div>
+              <div class="hub-item-title">비상 인터폰 주파수 튜너</div>
               <div class="hub-item-sub">비상 주파수 동조 및 암호화 패킷 복호화 단말기</div>
             </div>
             <span class="hub-tag">TUNER</span>
           </a>
           <a class="hub-item" href="?id=ep03_keypad">
             <div>
-              <div class="hub-item-title">2. 13F 오버라이드 키패드</div>
+              <div class="hub-item-title">13F 오버라이드 키패드</div>
               <div class="hub-item-sub">4자리 오버라이드 코드 입력 및 비상 제동 해제</div>
             </div>
             <span class="hub-tag">KEYPAD</span>
-          </a>
-          <a class="hub-item" href="?id=ep03_clear&ending=true">
-            <div>
-              <div class="hub-item-title">3-A. EP.03 트루 엔딩 인증서</div>
-              <div class="hub-item-sub">지상 비상구 탈출 완료 인증서 발급</div>
-            </div>
-            <span class="hub-tag">TRUE</span>
-          </a>
-          <a class="hub-item" href="?id=ep03_clear&ending=hidden">
-            <div>
-              <div class="hub-item-title">3-B. EP.03 히든 엔딩 인증서</div>
-              <div class="hub-item-sub">GRADE S+ 관리자 구역 해금 인증서 발급</div>
-            </div>
-            <span class="hub-tag">HIDDEN</span>
           </a>
         </div>
 
         <div class="hub-section-title">EP.02 — 막차 이후의 0번 승강장</div>
         <div class="hub-list">
-          <a class="hub-item" href="?id=ep02_paper">
-            <div>
-              <div class="hub-item-title">1. UV 손전등 문서 스캐너</div>
-              <div class="hub-item-sub">노란 서류봉투 속 숨겨진 형광 기록 해독</div>
-            </div>
-            <span class="hub-tag">UV</span>
-          </a>
+          ${
+            ep02Intro
+              ? `<a class="hub-item" href="${ep02Intro}" target="_blank" rel="noopener">
+                  <div>
+                    <div class="hub-item-title">▶ EP.02 유튜브 본편 시작하기</div>
+                    <div class="hub-item-sub">자정 이후 0번 승강장 1인칭 방탈출</div>
+                  </div>
+                  <span class="hub-tag">PLAY</span>
+                </a>`
+              : ""
+          }
           <a class="hub-item" href="?id=ep02_panel">
             <div>
-              <div class="hub-item-title">2. 상단 점검 커버 4자리 키패드</div>
+              <div class="hub-item-title">상단 점검 커버 4자리 키패드</div>
               <div class="hub-item-sub">4자리 보안 코드 입력 및 점검 커버 해제</div>
             </div>
             <span class="hub-tag">NUMPAD</span>
           </a>
           <a class="hub-item" href="?id=ep02_radio">
             <div>
-              <div class="hub-item-title">3. 기관실 무전기 주파수 다이얼</div>
+              <div class="hub-item-title">기관실 무전기 주파수 다이얼</div>
               <div class="hub-item-sub">비상 주파수 동조 및 숨겨진 음성 기록 수신</div>
             </div>
             <span class="hub-tag">TUNER</span>
           </a>
-          <a class="hub-item" href="?id=ep02_clear&ending=true">
-            <div>
-              <div class="hub-item-title">4-A. EP.02 트루 엔딩 인증서</div>
-              <div class="hub-item-sub">N3_TRUE 연결 · SUBJECT #0404 인증서 & 댓글 코드 복사</div>
-            </div>
-            <span class="hub-tag">TRUE</span>
-          </a>
-          <a class="hub-item" href="?id=ep02_clear&ending=secret">
-            <div>
-              <div class="hub-item-title">4-B. EP.02 히든 엔딩 인증서</div>
-              <div class="hub-item-sub">N3_SECRET 연결 · GRADE S+ 골드 인증서 발급</div>
-            </div>
-            <span class="hub-tag">HIDDEN</span>
-          </a>
         </div>
+
+        ${
+          ep01Intro
+            ? `<div class="hub-section-title">EP.01 — 자정의 404호</div>
+               <div class="hub-list">
+                 <a class="hub-item" href="${ep01Intro}" target="_blank" rel="noopener">
+                   <div>
+                     <div class="hub-item-title">▶ EP.01 유튜브 본편 시작하기</div>
+                     <div class="hub-item-sub">EXIT LAB 파일럿 1인칭 호텔 방탈출</div>
+                   </div>
+                   <span class="hub-tag">PLAY</span>
+                 </a>
+               </div>`
+            : ""
+        }
       </section>
     `;
   }
@@ -1235,5 +1696,7 @@
   else if (terminalId === "ep03_tuner") renderElevatorTuner();
   else if (terminalId === "ep03_keypad") renderElevatorKeypad();
   else if (terminalId === "ep03_clear") renderEp03ClearBadge();
+  else if (terminalId === "ep04_notebook") renderEp04Notebook();
+  else if (terminalId === "ep04_clear") renderEp04ClearBadge();
   else renderHub();
 })();
