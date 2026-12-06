@@ -57,6 +57,19 @@ window.EXITLAB_CONFIG = {
     },
   },
 
+  // EP05 《1998년과 오늘이 겹치는 비디오 대여점》 YouTube Video ID (업로드 전까지 비공개 유지)
+  // ※ N3_HIDDEN은 평문 스포일러 차단을 위해 encryptedHiddenId (0404 키 XOR+Base64)로만 등록합니다.
+  ep05: {
+    episodeCode: "EP.05",
+    episodeTitle: "1998년과 오늘이 겹치는 비디오 대여점",
+    theme: "videoshop_dos",
+    youtubeIds: {
+      N0_INTRO: "",
+      N2_GATE: "",
+      N3_TRUE: "",
+    },
+  },
+
   puzzles: {
     ep02_panel: {
       answer: "0404",
@@ -158,6 +171,30 @@ window.EXITLAB_CONFIG = {
           title: "302호 걸쇠 낚싯줄 & 빈 예비열쇠 걸이",
           detail: "방문 안쪽 걸쇠의 투명 낚싯줄 마찰 흔적과 총무실 나무 열쇠 걸이판에 비어 있는 302호 예비 쇠열쇠 자리.",
         },
+      ],
+    },
+    // EP05 《은하비디오 DOS 관리 v2.4》 — SHA-256 해시 검증 + XOR/Base64 복호화 (F12 평문 스포일러 0%)
+    ep05_dos: {
+      theme: "videoshop_dos",
+      systemTitle: "은하비디오 대여·연체 관리 시스템 v2.4",
+      systemDate: "1998-11-14",
+      // Normalized "<CASE>|<HHMM>" SHA-256 hash & XOR+Base64 encrypted settlement code
+      trueComboSha256: "27c2240e424cf9159143361edd38ddb069a45061e41a4a60d3068b1a2ef0dde7",
+      encryptedTrueCode: "cgkABg==",
+      // 4-digit member code SHA-256 hash & XOR+Base64 encrypted archive memo + N3_HIDDEN video ID
+      hiddenCodeSha256: "12d9634a066ef75f5c94fc8b7cc77250f4fbf254b79fe7252e36dc22d0b6d40c",
+      encryptedHiddenMemo: "DgoQb9qMgN+AtBDfg4DagLBpENmquNyvoBQAAAAAENawoBB1Ynd4fWZxEGIdDQgUHxTbh4TehLTdoZgOENiJgNyuhNm0hBDfgKUQ2IKU3JSsFNy3sdiupBAbENiTiNypqA4Q3oWY3aylFATZp5Dbp6wU27mA2bGYENm1uNyphNmksBDehaTchoQU3L+sFNuEqN+jqNy/rBRjYH9kEAfcgLgU27iw3oiEENmrsBBxenFzYBDYu5Ddork=",
+      encryptedHiddenId: "",
+      dailyLogs: [
+        { time: "21:00", level: "OK", text: "정상 마감 점검 완료" },
+        { time: "22:??", level: "WARN", text: "[오류: 시각 섹터 손상 — 현장 CCTV 테이프 확인 필요 / F3 복구]" },
+        { time: "23:40", level: "ERR", text: "비정상 강제 종료 — 마감 정산 전표 손실 (AUTOEXEC.BAT 복구 모드 진입)" },
+      ],
+      shelfCategories: [
+        { code: "A", genre: "액션 / 모험", range: "A-101 ~ A-180", note: "좌측 1번 진열대" },
+        { code: "B", genre: "공포 / 스릴러", range: "B-101 ~ B-140", note: "좌측 2번 진열대" },
+        { code: "C", genre: "드라마 / 멜로", range: "C-101 ~ C-160", note: "우측 1번 진열대" },
+        { code: "F", genre: "가족 영화", range: "F-101 ~ F-150", note: "우측 2번 진열대 중앙" },
       ],
     },
   },

@@ -67,6 +67,7 @@
       { key: "ep02", code: "EP.02", title: "0번 승강장", url: getYoutubeUrl("N0_INTRO", "ep02") },
       { key: "ep03", code: "EP.03", title: "13층 엘리베이터", url: getYoutubeUrl("N0_INTRO", "ep03") },
       { key: "ep04", code: "EP.04", title: "고시원 302호", url: getYoutubeUrl("N0_INTRO", "ep04") },
+      { key: "ep05", code: "EP.05", title: "비디오 대여점", url: getYoutubeUrl("N0_INTRO", "ep05") },
     ].filter((ep) => Boolean(ep.url));
 
     const solvedCount = catalog.filter((ep) => Boolean(stamps[ep.key])).length;
@@ -139,13 +140,96 @@
   }
 
   function getYoutubeUrl(nodeKey, episode = "ep02") {
-    const map = episode === "ep04"
-      ? (CFG.ep04 && CFG.ep04.youtubeIds)
-      : episode === "ep03"
-        ? (CFG.ep03 && CFG.ep03.youtubeIds)
-        : CFG.youtubeIds;
+    const map = episode === "ep05"
+      ? (CFG.ep05 && CFG.ep05.youtubeIds)
+      : episode === "ep04"
+        ? (CFG.ep04 && CFG.ep04.youtubeIds)
+        : episode === "ep03"
+          ? (CFG.ep03 && CFG.ep03.youtubeIds)
+          : CFG.youtubeIds;
     const vid = (map && map[nodeKey] || "").trim();
     return vid ? `https://youtu.be/${vid}` : null;
+  }
+
+  // Client-side SHA-256 (WebCrypto + pure-JS fallback for file:// / non-secure local QA)
+  function sha256Fallback(ascii) {
+    const rightRotate = (v, amt) => (v >>> amt) | (v << (32 - amt));
+    const maxWord = Math.pow(2, 32);
+    let result = "";
+    const words = [];
+    const bytes = new TextEncoder().encode(ascii);
+    const bitLen = bytes.length * 8;
+    const hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const k = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    for (let i = 0; i < bytes.length; i++) {
+      words[i >> 2] |= bytes[i] << ((3 - (i % 4)) * 8);
+    }
+    words[bytes.length >> 2] |= 0x80 << ((3 - (bytes.length % 4)) * 8);
+    words[(((bytes.length + 8) >> 6) << 4) + 15] = bitLen;
+    for (let j = 0; j < words.length; j += 16) {
+      const w = words.slice(j, j + 16);
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15] || 0;
+        const w2 = w[i - 2] || 0;
+        if (i >= 16) {
+          w[i] = ((w[i - 16] || 0)
+            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + (w[i - 7] || 0)
+            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0;
+        }
+        const a = hash[0], e = hash[4];
+        const temp1 = (hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i] + (w[i] | 0)) | 0;
+        const temp2 = ((rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]))) | 0;
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? "0" : "") + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  async function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle) {
+      try {
+        const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      } catch {
+        // Fallback below
+      }
+    }
+    return sha256Fallback(str);
+  }
+
+  function xorBase64Decode(b64, key) {
+    if (!b64 || !key) return "";
+    const bin = atob(b64);
+    const keyBytes = new TextEncoder().encode(key);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      out[i] = bin.charCodeAt(i) ^ keyBytes[i % keyBytes.length];
+    }
+    return new TextDecoder("utf-8").decode(out);
   }
 
   function renderRedirectCard(container, title, subtitle, nodeKey, label, episode = "ep02") {
@@ -1648,6 +1732,390 @@
   }
 
   // =========================================================================
+  // EP.05 MODE A: EUNHA VIDEO MS-DOS v2.4 (?id=ep05_dos)
+  // =========================================================================
+  function renderEp05Dos() {
+    setTheme("videoshop_dos");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.05 은하비디오 DOS 관리 v2.4");
+    const pz = CFG.puzzles.ep05_dos;
+    const introUrl = getYoutubeUrl("N0_INTRO", "ep05") || CFG.channelUrl;
+    const trueUrl = getYoutubeUrl("N3_TRUE", "ep05");
+
+    const metaPill = document.getElementById("meta-pill");
+    if (metaPill) metaPill.textContent = `SYS DATE: ${pz.systemDate}`;
+    document.title = `EXIT LAB — ${pz.systemTitle}`;
+
+    const logRowsHtml = pz.dailyLogs.map((row) => {
+      const cls = row.level === "WARN" ? "warn" : row.level === "ERR" ? "err" : "";
+      return `
+        <div class="dos-log-row ${cls}">
+          <span class="dos-time">${row.time}</span>
+          <span class="dos-msg">${row.text}</span>
+        </div>
+      `;
+    }).join("");
+
+    const shelfRowsHtml = pz.shelfCategories.map((c) => `
+      <tr>
+        <td><strong>${c.code}</strong></td>
+        <td>${c.genre}</td>
+        <td>${c.range}</td>
+        <td>${c.note}</td>
+      </tr>
+    `).join("");
+
+    app.innerHTML = `
+      <section class="card">
+        <div class="dos-titlebar">
+          <span>╔═ ${pz.systemTitle}</span>
+          <span>[시스템 일자: ${pz.systemDate}]</span>
+        </div>
+        <p class="subtitle" style="margin-bottom:12px">
+          AUTOEXEC.BAT 자동 실행 모드. 영상에서 확인한 단서로 손실된 마감 정산 전표를 복구하거나 숨겨진 회원 기록을 조회하세요.
+        </p>
+
+        <div class="dos-fkey-bar" role="tablist">
+          <button type="button" class="dos-fkey active" data-tab="f1"><span class="fk-tag">[F1]</span>일일 로그</button>
+          <button type="button" class="dos-fkey" data-tab="f2"><span class="fk-tag">[F2]</span>진열대 분류</button>
+          <button type="button" class="dos-fkey" data-tab="f3"><span class="fk-tag">[F3]</span>정산 복구</button>
+          <button type="button" class="dos-fkey" data-tab="f4"><span class="fk-tag">[F4]</span>회원 조회</button>
+        </div>
+
+        <!-- [F1] Daily Log (22:?? masked — zero spoiler) -->
+        <div id="dos-panel-f1" class="dos-panel">
+          <div class="dos-box">
+            <div class="dos-box-title">C:\\EUNHA\\LOG\\19981114.LOG — 일일 영업 및 오류 기록</div>
+            ${logRowsHtml}
+          </div>
+          <div class="dos-output">
+            &gt;&gt; 안내: 손실된 마감 정산 번호를 복구하려면 카운터 CCTV 테이프에서 정상 보관 시점을 확인한 뒤 <strong>[F3] 정산 복구</strong> 메뉴를 실행하십시오.
+          </div>
+        </div>
+
+        <!-- [F2] Shelf Categories -->
+        <div id="dos-panel-f2" class="dos-panel hidden">
+          <div class="dos-box">
+            <div class="dos-box-title">C:\\EUNHA\\SHELF.DAT — VHS 진열대 코너 분류표</div>
+            <table class="dos-table">
+              <thead>
+                <tr><th>코드</th><th>장르</th><th>케이스 번호</th><th>위치</th></tr>
+              </thead>
+              <tbody>${shelfRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- [F3] True Ending Settlement Recovery -->
+        <div id="dos-panel-f3" class="dos-panel hidden">
+          <div class="dos-box">
+            <div class="dos-box-title">C:\\EUNHA\\RECOVER.EXE — 마감 정산 전표 복구</div>
+            <div class="dos-field">
+              <label for="dos-case-input">1) 테이프 케이스 번호 (예: A-101)</label>
+              <input id="dos-case-input" class="dos-input" type="text" maxlength="8" autocomplete="off" placeholder="케이스 번호 입력" />
+            </div>
+            <div class="dos-field">
+              <label for="dos-time-input">2) 물건이 남아 있던 정상 시점 시각 4자리 (예: 2100)</label>
+              <input id="dos-time-input" class="dos-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="HHMM 4자리 입력" />
+            </div>
+            <button type="button" class="dos-btn dos-btn-accent" id="dos-f3-submit">[검증 실행 (ENTER)]</button>
+            <div id="dos-f3-out" class="dos-output hidden"></div>
+          </div>
+        </div>
+
+        <!-- [F4] Hidden Member Lookup (True Gatekeeping) -->
+        <div id="dos-panel-f4" class="dos-panel hidden">
+          <div class="dos-box">
+            <div class="dos-box-title">C:\\EUNHA\\MEMBER.DBF — 회원번호 조회 (기밀 보관함)</div>
+            <div class="dos-field">
+              <label for="dos-member-input">회원번호 4자리 (카운터 아래 종이 회원 카드함 확인)</label>
+              <input id="dos-member-input" class="dos-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="회원번호 4자리" />
+            </div>
+            <button type="button" class="dos-btn dos-btn-accent" id="dos-f4-submit">[조회 실행 (ENTER)]</button>
+            <div id="dos-f4-out" class="dos-output hidden"></div>
+          </div>
+        </div>
+      </section>
+    `;
+
+    const tabBtns = [...document.querySelectorAll(".dos-fkey")];
+    const panels = {
+      f1: document.getElementById("dos-panel-f1"),
+      f2: document.getElementById("dos-panel-f2"),
+      f3: document.getElementById("dos-panel-f3"),
+      f4: document.getElementById("dos-panel-f4"),
+    };
+
+    function activateTab(tabKey) {
+      playTone(880, 0.045, "square", 0.06);
+      tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabKey));
+      Object.entries(panels).forEach(([k, el]) => el.classList.toggle("hidden", k !== tabKey));
+    }
+
+    tabBtns.forEach((btn) => btn.addEventListener("click", () => activateTab(btn.dataset.tab)));
+
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "F1") { ev.preventDefault(); activateTab("f1"); }
+      else if (ev.key === "F2") { ev.preventDefault(); activateTab("f2"); }
+      else if (ev.key === "F3") { ev.preventDefault(); activateTab("f3"); }
+      else if (ev.key === "F4") { ev.preventDefault(); activateTab("f4"); }
+    });
+
+    // [F3] True Recovery Verification (SHA-256 + XOR decode — zero plaintext secrets)
+    const caseInp = document.getElementById("dos-case-input");
+    const timeInp = document.getElementById("dos-time-input");
+    const f3Out = document.getElementById("dos-f3-out");
+
+    async function verifyF3() {
+      const normCase = (caseInp.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const normTime = (timeInp.value || "").replace(/[^0-9]/g, "");
+      f3Out.classList.remove("hidden");
+
+      if (!normCase || normTime.length !== 4) {
+        playTone(200, 0.16, "sawtooth", 0.09);
+        f3Out.className = "dos-output err";
+        f3Out.textContent = ">> ERROR: 테이프 케이스 번호와 시각 4자리(HHMM)를 모두 입력하십시오.";
+        return;
+      }
+
+      const comboKey = `${normCase}|${normTime}`;
+      const digest = await sha256Hex(comboKey);
+      if (digest === pz.trueComboSha256) {
+        const settlementCode = xorBase64Decode(pz.encryptedTrueCode, comboKey);
+        recordClearStamp("ep05", "true");
+        trackEvent("puzzle_solved", { episode: "ep05", puzzle: "ep05_dos_true" });
+        playTone(880, 0.08, "square", 0.08);
+        setTimeout(() => playTone(1174, 0.14, "square", 0.09), 90);
+
+        const now = new Date();
+        const serial = `EXL-05-TRUE-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+        const wordleText = [
+          "[EXIT LAB 사건 보고서 #05]",
+          "1998년과 오늘이 겹치는 비디오 대여점",
+          "📼 Tape Loop 공명 시점 해독 완료",
+          "🔓 DOS 마감 정산 전표 복구 성공 ████",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+        f3Out.className = "dos-output ok";
+        f3Out.innerHTML = `
+          <div>&gt;&gt; 1998-11-14 ${normTime.slice(0, 2)}:${normTime.slice(2)} ${normCase.slice(0, 1)}-${normCase.slice(1)} 동기화 확인 — 마감 정산 전표 복구 완료!</div>
+          <div style="margin-top:6px">창고 뒤편 비상문 4자리 다이얼 자물쇠 번호:</div>
+          <div class="dos-code-big">${settlementCode}</div>
+          <div class="wordle-box" style="margin-bottom:10px">${wordleText}</div>
+          <button type="button" class="dos-btn" id="dos-copy-true-btn" style="margin-bottom:8px">📋 스포일러 없는 사건 보고서 복사</button>
+          ${
+            trueUrl
+              ? `<a class="dos-btn dos-btn-accent" style="display:block;text-align:center;text-decoration:none" href="${trueUrl}">창고 비상문 자물쇠 돌리기 (트루 엔딩) ▶</a>`
+              : `<div style="font-size:11.5px;color:#b8d8ff"><em>※ EP.05 영상 업로드 후 <code>config.js</code>의 <code>ep05.youtubeIds.N3_TRUE</code>를 연결하면 트루 엔딩 직행 버튼이 활성화됩니다.</em></div>`
+          }
+        `;
+        document.getElementById("dos-copy-true-btn").addEventListener("click", async (e) => {
+          trackEvent("report_copied", { episode: "ep05", source: "dos_true" });
+          try {
+            await navigator.clipboard.writeText(wordleText);
+            playTone(1046, 0.09, "square", 0.07);
+            e.target.textContent = "✅ 복사 완료! 유튜브 댓글에 붙여넣기 하세요";
+          } catch {
+            prompt("아래 사건 보고서를 복사해 공유해 보세요:", wordleText);
+          }
+        });
+      } else {
+        playTone(165, 0.22, "sawtooth", 0.11);
+        f3Out.className = "dos-output err";
+        f3Out.textContent = ">> ACCESS DENIED: 일치하는 1998-11-14 전표가 없습니다. 반쯤 튀어나온 진열대 케이스 번호와 카운터 CCTV 정상 시점을 다시 확인하십시오.";
+      }
+    }
+
+    document.getElementById("dos-f3-submit").addEventListener("click", verifyF3);
+    [caseInp, timeInp].forEach((el) => el.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyF3(); }));
+
+    // [F4] Hidden Member Lookup (SHA-256 + XOR/Base64 True Gatekeeping)
+    const memInp = document.getElementById("dos-member-input");
+    const f4Out = document.getElementById("dos-f4-out");
+
+    async function verifyF4() {
+      const code = (memInp.value || "").replace(/[^0-9]/g, "");
+      f4Out.classList.remove("hidden");
+
+      if (code.length !== 4) {
+        playTone(200, 0.16, "sawtooth", 0.09);
+        f4Out.className = "dos-output err";
+        f4Out.textContent = ">> ERROR: 회원번호 4자리를 입력하십시오.";
+        return;
+      }
+
+      const digest = await sha256Hex(code);
+      if (digest === pz.hiddenCodeSha256) {
+        const memo = xorBase64Decode(pz.encryptedHiddenMemo, code);
+        const hiddenVid = pz.encryptedHiddenId ? xorBase64Decode(pz.encryptedHiddenId, code).trim() : "";
+        const hiddenUrl = hiddenVid ? `https://youtu.be/${hiddenVid}` : null;
+
+        recordClearStamp("ep05", "hidden");
+        trackEvent("puzzle_solved", { episode: "ep05", puzzle: "ep05_dos_hidden" });
+        playTone(784, 0.09, "square", 0.08);
+        setTimeout(() => playTone(1046, 0.12, "square", 0.09), 90);
+        setTimeout(() => playTone(1318, 0.16, "square", 0.09), 190);
+
+        const now = new Date();
+        const serial = `EXL-05-V98-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+        const hiddenReport = [
+          "[EXIT LAB 사건 보고서 #05]",
+          "1998년과 오늘이 겹치는 비디오 대여점",
+          "📼 히든 아카이브 해독 완료 (GRADE S+)",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+        f4Out.className = "dos-output ok";
+        f4Out.innerHTML = `
+          <div style="margin:2px 0 10px;padding:9px;border:1px dashed #55ff55;background:#000022;color:#ffff55;font-weight:700">${memo}</div>
+          <div class="wordle-box" style="margin-bottom:10px">${hiddenReport}</div>
+          <button type="button" class="dos-btn" id="dos-copy-hid-btn" style="margin-bottom:8px">📋 GRADE S+ 사건 보고서 복사</button>
+          ${
+            hiddenUrl
+              ? `<a class="dos-btn dos-btn-accent" style="display:block;text-align:center;text-decoration:none" href="${hiddenUrl}">검은 무라벨 테이프 재생 (히든 엔딩 직행) ▶</a>`
+              : `<div style="font-size:11.5px;color:#b8d8ff"><em>※ EP.05 업로드 완료 후 <code>config.js</code>의 <code>encryptedHiddenId</code>(XOR+Base64)를 반영하면 히든 엔딩 비밀 링크가 전용 개방됩니다.</em></div>`
+          }
+        `;
+        document.getElementById("dos-copy-hid-btn").addEventListener("click", async (e) => {
+          trackEvent("report_copied", { episode: "ep05", source: "dos_hidden" });
+          try {
+            await navigator.clipboard.writeText(hiddenReport);
+            playTone(1174, 0.09, "square", 0.07);
+            e.target.textContent = "✅ 복사 완료! GRADE S+ 기록을 공유해 보세요";
+          } catch {
+            prompt("아래 사건 보고서를 복사해 공유해 보세요:", hiddenReport);
+          }
+        });
+      } else {
+        playTone(155, 0.22, "sawtooth", 0.11);
+        f4Out.className = "dos-output err";
+        f4Out.textContent = ">> RECORD NOT FOUND: 등록되지 않은 회원번호입니다. 카운터 아래 서랍의 종이 회원 카드함 맨 뒤를 확인하십시오.";
+      }
+    }
+
+    document.getElementById("dos-f4-submit").addEventListener("click", verifyF4);
+    memInp.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyF4(); });
+  }
+
+  // =========================================================================
+  // EP.05 MODE B: CLEARANCE CERTIFICATE (?id=ep05_clear&ending=true|hidden)
+  // =========================================================================
+  function renderEp05ClearBadge() {
+    setTheme("videoshop_dos");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.05 1998년과 오늘이 겹치는 비디오 대여점");
+    const isHidden = endingParam === "secret" || endingParam === "hidden";
+    recordClearStamp("ep05", isHidden ? "hidden" : "true");
+    const rankLabel = isHidden ? "ARCHIVE V-98 // GRADE S+" : "TRUE ENDING // GRADE A";
+    const rankShort = isHidden ? "ARCHIVE V-98" : "TRUE CLEAR";
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const serial = `EXL-05-${isHidden ? "V98" : "TRUE5"}-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+    const introUrl = getYoutubeUrl("N0_INTRO", "ep05") || CFG.channelUrl;
+    const shareReport = isHidden
+      ? [
+          "[EXIT LAB 사건 보고서 #05]",
+          "1998년과 오늘이 겹치는 비디오 대여점",
+          "📼 ARCHIVE V-98 히든 해금 (GRADE S+)",
+          `인증번호: ${serial}`,
+          `당신도 1998년의 진실을 찾을 수 있을까? ▶ ${introUrl}`,
+        ].join("\n")
+      : [
+          "[EXIT LAB 사건 보고서 #05]",
+          "1998년과 오늘이 겹치는 비디오 대여점",
+          "📼 Tape Loop 시간 교차 해독 완료",
+          "🔓 창고 비상문 탈출 성공 ████",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+    document.title = `EXIT LAB — EP.05 클리어 인증서 (${rankShort})`;
+    app.innerHTML = `
+      <section class="card">
+        <div class="dos-titlebar">
+          <span>╔═ EXIT LAB PHASE 05 CLEARANCE</span>
+          <span>[${rankShort}]</span>
+        </div>
+        <div class="dos-box">
+          <div class="dos-box-title">${rankLabel}</div>
+          <h1 style="font-size:19px;margin:4px 0 8px">5단계 은하비디오 사건 해결 인증서</h1>
+          <p class="subtitle">${
+            isHidden
+              ? "축하합니다! 안전 교체 절차를 통과해 1998년 EXIT LAB 아날로그 백업 보관소 ARCHIVE V-98의 진실에 도달했습니다."
+              : "축하합니다! 1998년과 오늘의 시간 교차를 완벽히 해독하고 새벽 뒷골목으로 탈출했습니다."
+          }</p>
+          <div class="cert-grid">
+            <div class="cert-cell"><span class="cert-label">SUBJECT ID</span><span class="cert-val">${CFG.subjectId}</span></div>
+            <div class="cert-cell"><span class="cert-label">CLEARANCE RANK</span><span class="cert-val">${rankShort}</span></div>
+            <div class="cert-cell"><span class="cert-label">TIMESTAMP</span><span class="cert-val">${dateStr}</span></div>
+            <div class="cert-cell"><span class="cert-label">SERIAL CODE</span><span class="cert-val">${serial}</span></div>
+          </div>
+          <div class="wordle-box" style="margin-bottom:10px">${shareReport}</div>
+          <button type="button" class="dos-btn dos-btn-accent" id="e5-copy-cert-btn" style="margin-bottom:8px">📋 스포일러 없는 사건 보고서 복사</button>
+          <div class="btn-row">
+            <button type="button" class="dos-btn" id="e5-dl-cert-btn">🖼 인증서 저장</button>
+            <a class="dos-btn" style="text-align:center;text-decoration:none" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ 채널 가기</a>
+          </div>
+        </div>
+        ${buildStampArchiveHtml("ep05")}
+      </section>
+    `;
+
+    document.getElementById("e5-copy-cert-btn").addEventListener("click", async (e) => {
+      trackEvent("report_copied", { episode: "ep05", source: isHidden ? "cert_hidden" : "cert_true" });
+      try {
+        await navigator.clipboard.writeText(shareReport);
+        playTone(1046, 0.1, "square", 0.08);
+        e.target.textContent = "✅ 복사 완료! 댓글이나 SNS에 공유해 보세요";
+      } catch {
+        prompt("아래 사건 보고서를 복사해 공유해 보세요:", shareReport);
+      }
+    });
+
+    document.getElementById("e5-dl-cert-btn").addEventListener("click", () => {
+      const c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1350;
+      const g = c.getContext("2d");
+      g.fillStyle = "#0000aa";
+      g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = "#55ffff";
+      g.lineWidth = 10;
+      g.strokeRect(48, 48, c.width - 96, c.height - 96);
+      g.strokeRect(64, 64, c.width - 128, c.height - 128);
+
+      g.fillStyle = "#ffff55";
+      g.font = "800 34px Consolas, monospace";
+      g.fillText("EXIT LAB // PHASE 05 CLEARANCE", 104, 160);
+
+      g.fillStyle = "#ffffff";
+      g.font = "800 54px Malgun Gothic, sans-serif";
+      g.fillText("EP.05 은하 비디오 (1998)", 104, 270);
+      g.fillText(isHidden ? "ARCHIVE V-98 히든 인증" : "Tape Loop 탈출 해결 인증", 104, 350);
+
+      g.fillStyle = "#55ff55";
+      g.font = "800 40px Consolas, monospace";
+      g.fillText(rankLabel, 104, 450);
+
+      g.fillStyle = "#000066";
+      g.fillRect(104, 520, 872, 420);
+      g.fillStyle = "#ffffff";
+      g.font = "600 34px Consolas, monospace";
+      g.fillText(`SUBJECT : ${CFG.subjectId}`, 144, 610);
+      g.fillText(`RANK    : ${rankShort}`, 144, 690);
+      g.fillText(`DATE    : ${dateStr}`, 144, 770);
+      g.fillText(`SERIAL  : ${serial}`, 144, 850);
+
+      g.fillStyle = "#b8d8ff";
+      g.font = "500 28px Malgun Gothic, sans-serif";
+      g.fillText("YouTube: EXIT LAB (@exitlab_kr)", 104, 1210);
+
+      const a = document.createElement("a");
+      a.download = `EXITLAB_EP05_${rankShort.replace(/\s+/g, "_")}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    });
+  }
+
+  // =========================================================================
   // HUB (No ?id parameter) — Spoiler-Free Public Index
   // (Clear certificates, spoiler clues, and unreleased episodes are hidden here
   //  and remain accessible only via direct ?id=... links inside YouTube videos.)
@@ -1657,12 +2125,35 @@
     setFooterLabel("EXIT LAB (@exitlab_kr) · FIELD TERMINAL HUB");
     document.title = "EXIT LAB — 현장 단말기 허브";
 
+    const ep05Intro = getYoutubeUrl("N0_INTRO", "ep05");
     const ep04Intro = getYoutubeUrl("N0_INTRO", "ep04");
     const ep03Intro = getYoutubeUrl("N0_INTRO", "ep03");
     const ep02Intro = getYoutubeUrl("N0_INTRO", "ep02");
     const ep01Intro = CFG.ep01 && CFG.ep01.youtubeIds && CFG.ep01.youtubeIds.N0_INTRO
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : null;
+
+    const ep05Block = ep05Intro
+      ? `
+        <div class="hub-section-title">EP.05 — 1998년과 오늘이 겹치는 비디오 대여점</div>
+        <div class="hub-list">
+          <a class="hub-item" href="${ep05Intro}" target="_blank" rel="noopener">
+            <div>
+              <div class="hub-item-title">▶ EP.05 유튜브 본편 시작하기</div>
+              <div class="hub-item-sub">1998년 CCTV와 오늘이 겹치는 아날로그 타임루프 방탈출</div>
+            </div>
+            <span class="hub-tag">PLAY</span>
+          </a>
+          <a class="hub-item" href="?id=ep05_dos">
+            <div>
+              <div class="hub-item-title">은하비디오 DOS 관리 v2.4</div>
+              <div class="hub-item-sub">1998년 마감 정산 전표 복구 및 기밀 회원번호 조회 단말기</div>
+            </div>
+            <span class="hub-tag">MS-DOS</span>
+          </a>
+        </div>
+      `
+      : "";
 
     const ep04Block = ep04Intro
       ? `
@@ -1693,6 +2184,8 @@
         <p class="subtitle">스포일러 방지를 위해 엔딩 인증서와 단서 해독 페이지는 유튜브 영상 내 링크로만 개방됩니다. 먼저 유튜브 본편을 플레이해 주세요.</p>
 
         ${buildStampArchiveHtml()}
+
+        ${ep05Block}
 
         ${ep04Block}
 
@@ -1782,5 +2275,7 @@
   else if (terminalId === "ep03_clear") renderEp03ClearBadge();
   else if (terminalId === "ep04_notebook") renderEp04Notebook();
   else if (terminalId === "ep04_clear") renderEp04ClearBadge();
+  else if (terminalId === "ep05_dos") renderEp05Dos();
+  else if (terminalId === "ep05_clear") renderEp05ClearBadge();
   else renderHub();
 })();

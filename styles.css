@@ -953,3 +953,232 @@ body.theme-gosiwon_notebook {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* =========================================================================
+   EP.05 THEME: EUNHA VIDEO MS-DOS v2.4 (Classic Royal Blue #0000AA)
+   ========================================================================= */
+body.theme-videoshop_dos {
+  --bg: #00007a;
+  --panel: #0000aa;
+  --panel-border: #55ffff;
+  --text: #ffffff;
+  --muted: #b8d8ff;
+  --accent: #ffff55;
+  --accent-soft: rgba(255, 255, 85, 0.18);
+  --ok: #55ff55;
+  --danger: #ff5555;
+  background: radial-gradient(circle at top, #0000c4, #000066 85%);
+  font-family: var(--font-mono);
+}
+
+body.theme-videoshop_dos .card {
+  border: 2px double #55ffff;
+  border-radius: 4px;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+  background: #0000aa;
+}
+
+.dos-titlebar {
+  background: #aaaaaa;
+  color: #000000;
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 6px 10px;
+  margin: -4px 0 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.02em;
+}
+
+.dos-fkey-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 460px) {
+  .dos-fkey-bar {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.dos-fkey {
+  padding: 9px 6px;
+  border: 1px solid #55ffff;
+  background: #000077;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.dos-fkey .fk-tag {
+  color: #ffff55;
+  margin-right: 3px;
+}
+
+.dos-fkey.active {
+  background: #55ffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+.dos-fkey.active .fk-tag {
+  color: #0000aa;
+}
+
+.dos-box {
+  border: 1px solid #55ffff;
+  background: #000077;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.dos-box-title {
+  color: #ffff55;
+  font-weight: 800;
+  font-size: 12.5px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed rgba(85, 255, 255, 0.5);
+  padding-bottom: 5px;
+}
+
+.dos-log-row {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.22);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dos-log-row:last-child {
+  border-bottom: none;
+}
+
+.dos-time {
+  color: #55ffff;
+  font-weight: 800;
+}
+
+.dos-log-row.warn .dos-time,
+.dos-log-row.warn .dos-msg {
+  color: #ffff55;
+}
+
+.dos-log-row.err .dos-time,
+.dos-log-row.err .dos-msg {
+  color: #ff7777;
+}
+
+.dos-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.2px;
+}
+
+.dos-table th,
+.dos-table td {
+  border: 1px solid rgba(85, 255, 255, 0.45);
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.dos-table th {
+  background: rgba(85, 255, 255, 0.16);
+  color: #ffff55;
+}
+
+.dos-field {
+  margin-bottom: 11px;
+}
+
+.dos-field label {
+  display: block;
+  font-size: 12px;
+  color: #55ffff;
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+
+.dos-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  background: #000044;
+  border: 2px solid #55ffff;
+  color: #ffff55;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.dos-input:focus {
+  border-color: #ffff55;
+  background: #000033;
+}
+
+.dos-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border: 2px solid #ffffff;
+  background: #aaaaaa;
+  color: #000000;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.dos-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000000;
+}
+
+.dos-btn-accent {
+  background: #ffff55;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.dos-output {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #55ffff;
+  background: #000044;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #ffffff;
+}
+
+.dos-output.ok {
+  border-color: #55ff55;
+  color: #d8ffd8;
+}
+
+.dos-output.err {
+  border-color: #ff5555;
+  color: #ffcccc;
+}
+
+.dos-code-big {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.25em;
+  color: #ffff55;
+  text-align: center;
+  padding: 8px 0;
+  margin: 8px 0;
+  border-top: 1px dashed #55ff55;
+  border-bottom: 1px dashed #55ff55;
+}
