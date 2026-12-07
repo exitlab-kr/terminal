@@ -92,6 +92,7 @@
       `;
     }).join("");
 
+    const gamebookUrl = "https://exitlab-gamebook.poemcat.workers.dev/ep01/?utm_source=web_terminal&utm_medium=stamp_archive&utm_campaign=gamebook_ep01";
     return `
       <div class="stamp-panel">
         <div class="stamp-head">
@@ -99,6 +100,14 @@
           <strong>해결 스탬프 ${solvedCount} / ${catalog.length}</strong>
         </div>
         <div class="stamp-grid">${chips}</div>
+        <a class="gamebook-cross-link" href="${gamebookUrl}" target="_blank" rel="noopener">
+          <div class="gamebook-cross-text">
+            <span class="gamebook-cross-badge">DIRECTOR'S CUT · 48 NODES</span>
+            <strong>📖 EP.01 《404호》 48노드 웹 게임북 확장판 무료 플레이</strong>
+            <span>24장 일러스트 · 클릭 핫스팟 · 키패드 3종 · 다회차 5종 엔딩</span>
+          </div>
+          <span class="gamebook-cross-arrow">▶</span>
+        </a>
       </div>
     `;
   }
