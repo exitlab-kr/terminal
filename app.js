@@ -2142,7 +2142,8 @@
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : null;
 
-    const ep05Block = ep05Intro
+    const ep05Released = !(CFG.ep05 && CFG.ep05.releaseAt) || Date.now() >= Date.parse(CFG.ep05.releaseAt);
+    const ep05Block = (ep05Intro && ep05Released)
       ? `
         <div class="hub-section-title">EP.05 — 1998년과 오늘이 겹치는 비디오 대여점</div>
         <div class="hub-list">

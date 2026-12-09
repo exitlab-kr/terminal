@@ -57,16 +57,17 @@ window.EXITLAB_CONFIG = {
     },
   },
 
-  // EP05 《1998년과 오늘이 겹치는 비디오 대여점》 YouTube Video ID (업로드 전까지 비공개 유지)
+  // EP05 《1998년과 오늘이 겹치는 비디오 대여점》 YouTube Video ID (2026-12-09 반영 완료 · 12/18 19:00 자동 허브 개방)
   // ※ N3_HIDDEN은 평문 스포일러 차단을 위해 encryptedHiddenId (0404 키 XOR+Base64)로만 등록합니다.
   ep05: {
     episodeCode: "EP.05",
     episodeTitle: "1998년과 오늘이 겹치는 비디오 대여점",
     theme: "videoshop_dos",
+    releaseAt: "2026-12-18T19:00:00+09:00",
     youtubeIds: {
-      N0_INTRO: "",
-      N2_GATE: "",
-      N3_TRUE: "",
+      N0_INTRO: "DfKdkebCRys",
+      N2_GATE: "n_21mBpm4fE",
+      N3_TRUE: "olvZU5_7GlM",
     },
   },
 
@@ -184,7 +185,7 @@ window.EXITLAB_CONFIG = {
       // 4-digit member code SHA-256 hash & XOR+Base64 encrypted archive memo + N3_HIDDEN video ID
       hiddenCodeSha256: "12d9634a066ef75f5c94fc8b7cc77250f4fbf254b79fe7252e36dc22d0b6d40c",
       encryptedHiddenMemo: "DgoQb9qMgN+AtBDfg4DagLBpENmquNyvoBQAAAAAENawoBB1Ynd4fWZxEGIdDQgUHxTbh4TehLTdoZgOENiJgNyuhNm0hBDfgKUQ2IKU3JSsFNy3sdiupBAbENiTiNypqA4Q3oWY3aylFATZp5Dbp6wU27mA2bGYENm1uNyphNmksBDehaTchoQU3L+sFNuEqN+jqNy/rBRjYH9kEAfcgLgU27iw3oiEENmrsBBxenFzYBDYu5Ddork=",
-      encryptedHiddenId: "",
+      encryptedHiddenId: "SQV/VWVaXQUdAl8=",
       dailyLogs: [
         { time: "21:00", level: "OK", text: "정상 마감 점검 완료" },
         { time: "22:??", level: "WARN", text: "[오류: 시각 섹터 손상 — 현장 CCTV 테이프 확인 필요 / F3 복구]" },
