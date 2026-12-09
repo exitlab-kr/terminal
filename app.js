@@ -62,12 +62,13 @@
     const ep01Url = CFG.ep01 && CFG.ep01.youtubeIds && CFG.ep01.youtubeIds.N0_INTRO
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : CFG.channelUrl;
+    const ep05Released = !(CFG.ep05 && CFG.ep05.releaseAt) || Date.now() >= Date.parse(CFG.ep05.releaseAt);
     const catalog = [
       { key: "ep01", code: "EP.01", title: "자정의 404호", url: ep01Url, pilot: true },
       { key: "ep02", code: "EP.02", title: "0번 승강장", url: getYoutubeUrl("N0_INTRO", "ep02") },
       { key: "ep03", code: "EP.03", title: "13층 엘리베이터", url: getYoutubeUrl("N0_INTRO", "ep03") },
       { key: "ep04", code: "EP.04", title: "고시원 302호", url: getYoutubeUrl("N0_INTRO", "ep04") },
-      { key: "ep05", code: "EP.05", title: "비디오 대여점", url: getYoutubeUrl("N0_INTRO", "ep05") },
+      { key: "ep05", code: "EP.05", title: "비디오 대여점", url: (ep05Released || currentEpKey === "ep05") ? getYoutubeUrl("N0_INTRO", "ep05") : null },
     ].filter((ep) => Boolean(ep.url));
 
     const solvedCount = catalog.filter((ep) => Boolean(stamps[ep.key])).length;
