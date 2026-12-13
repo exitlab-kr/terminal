@@ -26,6 +26,16 @@
   }
 
   initAnalytics();
+  document.addEventListener("click", (ev) => {
+    const itchLink = ev.target && ev.target.closest ? ev.target.closest("[data-itch-source]") : null;
+    if (itchLink) {
+      trackEvent("itch_cta_click", {
+        source: itchLink.getAttribute("data-itch-source") || "web_terminal",
+        project: "infinite_room_escape",
+        terminal_id: terminalId || "hub",
+      });
+    }
+  });
   trackEvent("terminal_open", {
     terminal_id: terminalId || "hub",
     utm_source: params.get("utm_source") || "direct",
@@ -95,7 +105,8 @@
       `;
     }).join("");
 
-    const gamebookUrl = "https://exitlab-gamebook.poemcat.workers.dev/ep01/?utm_source=web_terminal&utm_medium=stamp_archive&utm_campaign=gamebook_ep01";
+    const gamebookUrl = "https://exitlab-gamebook.poemcat.workers.dev/?utm_source=web_terminal&utm_medium=stamp_archive&utm_campaign=gamebook_hub";
+    const itchUrl = "https://draftzerogames.itch.io/infinite-room-escape?utm_source=web_terminal&utm_medium=stamp_archive&utm_campaign=infinite_room_v010";
     return `
       <div class="stamp-panel">
         <div class="stamp-head">
@@ -105,11 +116,20 @@
         <div class="stamp-grid">${chips}</div>
         <a class="gamebook-cross-link" href="${gamebookUrl}" target="_blank" rel="noopener">
           <div class="gamebook-cross-text">
-            <span class="gamebook-cross-badge">DIRECTOR'S CUT · 48 NODES</span>
-            <strong>📖 EP.01 《404호》 48노드 웹 게임북 확장판 무료 플레이</strong>
-            <span>24장 일러스트 · 클릭 핫스팟 · 키패드 3종 · 다회차 5종 엔딩</span>
+            <span class="gamebook-cross-badge">WEB GAMEBOOK ARCHIVE · EP.01 — EP.04</span>
+            <strong>📖 설치 없이 바로 즐기는 EXIT LAB 웹 게임북 4부작 무료 플레이</strong>
+            <span>일러스트 · 클릭 핫스팟 · 다회차 멀티 엔딩 아카이브</span>
           </div>
           <span class="gamebook-cross-arrow">▶</span>
+        </a>
+        <a class="dzg-cross-link" href="${itchUrl}" target="_blank" rel="noopener" data-itch-source="web_terminal_stamp_archive">
+          <img class="dzg-cross-thumb" src="./infinite-room.webp" alt="무한 밀실 PC 프로토타입" loading="lazy" />
+          <div class="dzg-cross-text">
+            <span class="dzg-cross-badge">PC FREE · ITCH.IO</span>
+            <strong>무한 밀실</strong>
+            <span>공략집 없는 8종 기믹 무한 방탈출</span>
+          </div>
+          <span class="dzg-cross-pill">PLAY ▶</span>
         </a>
       </div>
     `;
