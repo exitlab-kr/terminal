@@ -71,6 +71,20 @@ window.EXITLAB_CONFIG = {
     },
   },
 
+  // EP06 《봉인된 학교 방송실: 4교시 종이 울리지 않는다》 (2026-12-13 반영 완료 · 12/25 19:00 자동 허브 개방)
+  // ※ N3_HIDDEN은 평문 스포일러 차단을 위해 encryptedHiddenId (0404 키 XOR+Base64)로만 등록합니다.
+  ep06: {
+    episodeCode: "EP.06",
+    episodeTitle: "봉인된 학교 방송실: 4교시 종이 울리지 않는다",
+    theme: "broadcast_room_pa",
+    releaseAt: "2026-12-25T19:00:00+09:00",
+    youtubeIds: {
+      N0_INTRO: "ogTczfn9CuE",
+      N2_GATE: "gsnf16OO0ao",
+      N3_TRUE: "hBNwfTDd-jQ",
+    },
+  },
+
   puzzles: {
     ep02_panel: {
       answer: "0404",
@@ -196,6 +210,28 @@ window.EXITLAB_CONFIG = {
         { code: "B", genre: "공포 / 스릴러", range: "B-101 ~ B-140", note: "좌측 2번 진열대" },
         { code: "C", genre: "드라마 / 멜로", range: "C-101 ~ C-160", note: "우측 1번 진열대" },
         { code: "F", genre: "가족 영화", range: "F-101 ~ F-150", note: "우측 2번 진열대 중앙" },
+      ],
+    },
+    // EP06 《서원고 교내 방송·종소리 관리기 v1.8》 — SHA-256 해시 검증 + XOR/Base64 복호화 (평문 스포일러 0%)
+    ep06_pa: {
+      theme: "broadcast_room_pa",
+      systemTitle: "서원고 교내 방송·종소리 관리기 v1.8",
+      roomLabel: "본관 3층 방송조정실 (PC-PA01)",
+      // Period 4 start HHMM SHA-256 & XOR+Base64 unlock message
+      chimeCodeSha256: "bc10b57514d76124b4120a34db2224067fed660b09408ade0b14b582946ff2fc",
+      encryptedChimeMsg: "BduBoN26qBgAAA4EARgU3K+h37+oEdiStN2yvNqXmBDdqbzcpIwU3IaZ2La9EdiptdqXvBAR2Lip2rupEdqTuN2sgN2wnRTcr5HeiLndqYQR3KGE3ZGo26Gp2Ke53b6F2rq827qVGhBqAxoQ24SY3KacFNuBmNi2kBHfgrXcvowR3K2l3ayMbRHct53dpqTcta0U3JGk2LOwEd6Fnd2jnREA3oOC3am0Ed2wkNyyqd2kqdi0id2upB8=",
+      // Safe zone & shorted danger zone SHA-256 ("ZONE|<num>") + XOR+Base64 safe zone unlock message
+      safeZoneSha256: "38803fbc5fef14d2fd76c44296eef0a2c4cfa19800456c062b3664ec712fa0b4",
+      dangerZoneSha256: "2672a79a208cfb2893d785177d54e648fa66da763eb15d49e09603aa358ad898",
+      encryptedSafeZoneMsg: "b6T8zVzf7+Oi0tEVt9bbqeGNYG98qOmsscrKZZeG76TBwVz37W9/qcSAeqTF/JCS26PF4VzZ/c6jw8kVttj+r86FeqPu0JC2225uqfStscDXZZeS0qPT8ZG09qTv2Vze0fai4v3Z0eui0uwVsPriqd2FeqPU0ZCH96PTwVzZ3O6i8+DYz+9uqfSteqPQzZC/76TFzZe+/mE=",
+      // Hidden admin archive code SHA-256 + XOR+Base64 memo + N3_HIDDEN video ID (set after YouTube upload)
+      hiddenCodeSha256: "12d9634a066ef75f5c94fc8b7cc77250f4fbf254b79fe7252e36dc22d0b6d40c",
+      encryptedHiddenMemo: "a2d1d2R7YhRjGQAAENirpNuHiBTcqbzYtIUQ3oiE25WtFNyqkN6IvBDZpYDclKxpENi0qNyvoN6DlBDfgJ3cspHYu5AQ1rCgEHFofWQUfHVyFNypvNmmkRDfgKzcqaEU3L+U2aesEN6FmNyjnRRjGQAAEPaHFNyjgN6DsBDeiITbla0OEAAAAN2siBTSsqIUAN+CvBDYuo3ahKXYrpEQ1ramEAUDchDWtqYQBwAG3ayIFNKyohTcqbDZpazbjbTfpKDcrJQcZhkJDBkU0rKiFNuEmdi2ldy/lBxjGQAAGQ==",
+      encryptedHiddenId: "Al1qW1sGBF8dY1s=",
+      systemAlerts: [
+        { code: "ERR-04", level: "err", text: "4교시 자동 종소리 송출 오류 — 수동 마이크 출력 자동 잠금 중" },
+        { code: "WARN-PA", level: "warn", text: "교내 방송 구역 6개소 중 다수 회선 고장 신고 접수 (수리 일지 대조 요망)" },
+        { code: "TIP-01", level: "info", text: "오류 교시 예약 취소 후 정상 구역 버튼 1개만 단독 선택하십시오" },
       ],
     },
   },

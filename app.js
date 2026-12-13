@@ -63,12 +63,14 @@
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : CFG.channelUrl;
     const ep05Released = !(CFG.ep05 && CFG.ep05.releaseAt) || Date.now() >= Date.parse(CFG.ep05.releaseAt);
+    const ep06Released = !(CFG.ep06 && CFG.ep06.releaseAt) || Date.now() >= Date.parse(CFG.ep06.releaseAt);
     const catalog = [
       { key: "ep01", code: "EP.01", title: "자정의 404호", url: ep01Url, pilot: true },
       { key: "ep02", code: "EP.02", title: "0번 승강장", url: getYoutubeUrl("N0_INTRO", "ep02") },
       { key: "ep03", code: "EP.03", title: "13층 엘리베이터", url: getYoutubeUrl("N0_INTRO", "ep03") },
       { key: "ep04", code: "EP.04", title: "고시원 302호", url: getYoutubeUrl("N0_INTRO", "ep04") },
       { key: "ep05", code: "EP.05", title: "비디오 대여점", url: (ep05Released || currentEpKey === "ep05") ? getYoutubeUrl("N0_INTRO", "ep05") : null },
+      { key: "ep06", code: "EP.06", title: "학교 방송실", url: (ep06Released || currentEpKey === "ep06") ? (getYoutubeUrl("N0_INTRO", "ep06") || (currentEpKey === "ep06" ? CFG.channelUrl : null)) : null },
     ].filter((ep) => Boolean(ep.url));
 
     const solvedCount = catalog.filter((ep) => Boolean(stamps[ep.key])).length;
@@ -150,13 +152,15 @@
   }
 
   function getYoutubeUrl(nodeKey, episode = "ep02") {
-    const map = episode === "ep05"
-      ? (CFG.ep05 && CFG.ep05.youtubeIds)
-      : episode === "ep04"
-        ? (CFG.ep04 && CFG.ep04.youtubeIds)
-        : episode === "ep03"
-          ? (CFG.ep03 && CFG.ep03.youtubeIds)
-          : CFG.youtubeIds;
+    const map = episode === "ep06"
+      ? (CFG.ep06 && CFG.ep06.youtubeIds)
+      : episode === "ep05"
+        ? (CFG.ep05 && CFG.ep05.youtubeIds)
+        : episode === "ep04"
+          ? (CFG.ep04 && CFG.ep04.youtubeIds)
+          : episode === "ep03"
+            ? (CFG.ep03 && CFG.ep03.youtubeIds)
+            : CFG.youtubeIds;
     const vid = (map && map[nodeKey] || "").trim();
     return vid ? `https://youtu.be/${vid}` : null;
   }
@@ -2126,6 +2130,435 @@
   }
 
   // =========================================================================
+  // EP.06 MODE A: SEOWON HIGH SCHOOL PA CONTROLLER v1.8 (?id=ep06_pa)
+  // SHA-256 verification + XOR/Base64 decryption (zero plaintext spoilers!)
+  // =========================================================================
+  function renderEp06Pa() {
+    setTheme("broadcast_room_pa");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.06 서원고 교내 방송·종소리 관리기 v1.8");
+    const pz = CFG.puzzles.ep06_pa;
+    const introUrl = getYoutubeUrl("N0_INTRO", "ep06") || CFG.channelUrl;
+    const trueUrl = getYoutubeUrl("N3_TRUE", "ep06");
+
+    const metaPill = document.getElementById("meta-pill");
+    if (metaPill) metaPill.textContent = "PA-SYS v1.8 // SEOWON";
+    document.title = `EXIT LAB — ${pz.systemTitle}`;
+
+    const alertsHtml = pz.systemAlerts.map((a) => `
+      <div class="win98-alert-row">
+        <span class="win98-badge ${a.level}">${a.code}</span>
+        <span>${a.text}</span>
+      </div>
+    `).join("");
+
+    app.innerHTML = `
+      <section class="card">
+        <div class="win98-titlebar">
+          <span>🔊 ${pz.systemTitle}</span>
+          <div class="win98-winbtns" aria-hidden="true">
+            <span class="win98-winbtn">_</span>
+            <span class="win98-winbtn">□</span>
+            <span class="win98-winbtn">×</span>
+          </div>
+        </div>
+        <div class="win98-body">
+          <p class="subtitle" style="margin-bottom:10px;font-size:12.4px">
+            ${pz.roomLabel} · 영상 속 일과표, 방송 수리 일지, 인수인계 수첩 단서를 조합해 마이크 잠금을 해제하고 정상 구역으로 구조를 요청하세요.
+          </p>
+
+          <div class="win98-tabs" role="tablist">
+            <button type="button" class="win98-tab active" data-tab="chime">1. 종소리 예약</button>
+            <button type="button" class="win98-tab" data-tab="zones">2. 구역 방송</button>
+            <button type="button" class="win98-tab" data-tab="admin">3. 관리자 기록</button>
+          </div>
+
+          <!-- TAB 1: Chime Schedule Override -->
+          <div id="pa-panel-chime" class="win98-panel">
+            <div class="win98-inset">${alertsHtml}</div>
+            <div class="win98-field">
+              <label for="pa-chime-input">오류 난 교시의 시작 시각 4자리 입력 (예: 0940)</label>
+              <input id="pa-chime-input" class="win98-input" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="HHMM 4자리" />
+            </div>
+            <button type="button" class="win98-btn win98-btn-primary" id="pa-chime-submit">🔔 종소리 예약 취소 실행</button>
+            <div id="pa-chime-out" class="win98-output hidden"></div>
+          </div>
+
+          <!-- TAB 2: 6 PA Zone Buttons + ALL Danger Button -->
+          <div id="pa-panel-zones" class="win98-panel hidden">
+            <div class="win98-inset" id="pa-mic-banner">
+              <strong>수동 마이크 상태:</strong> <span id="pa-mic-state" style="color:#b01818;font-weight:800">🔒 잠김 (먼저 [1. 종소리 예약] 탭에서 오류 예약 취소 필요)</span>
+            </div>
+            <div class="pa-zone-grid" id="pa-zone-grid">
+              ${[1, 2, 3, 4, 5, 6].map((n) => `
+                <button type="button" class="pa-zone-btn" data-zone="${n}">
+                  <span>${n}번 구역</span>
+                  <span class="pa-zone-sub">라벨 훼손</span>
+                </button>
+              `).join("")}
+            </div>
+            <button type="button" class="win98-btn win98-btn-danger" id="pa-all-btn">⚠ 전체 방송 (ALL ZONES)</button>
+            <div id="pa-zone-out" class="win98-output hidden"></div>
+          </div>
+
+          <!-- TAB 3: Hidden Admin Archive (True Gatekeeping) -->
+          <div id="pa-panel-admin" class="win98-panel hidden">
+            <div class="win98-inset">
+              <strong>[관리자 비공개 기록 보관함]</strong><br/>
+              카세트 정리함 아래 숨겨진 메모에서 확인한 <strong>4자리 관리자 코드</strong>를 입력하세요. 검증을 통과하면 유튜브 최종 화면에 노출되지 않는 히든 엔딩 전용 경로가 개방됩니다.
+            </div>
+            <div class="win98-field">
+              <label for="pa-admin-input">관리자 비공개 코드 4자리</label>
+              <input id="pa-admin-input" class="win98-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4자리 코드" />
+            </div>
+            <button type="button" class="win98-btn win98-btn-primary" id="pa-admin-submit">🗂 비공개 음성 기록 열기</button>
+            <div id="pa-admin-out" class="win98-output hidden"></div>
+          </div>
+
+          <div class="win98-statusbar">
+            <div class="win98-status-cell" id="pa-status-left">CHIME: ERR-04 LOCKED</div>
+            <div class="win98-status-cell" id="pa-status-right">MIC: DISABLED</div>
+          </div>
+        </div>
+      </section>
+    `;
+
+    let chimeUnlocked = false;
+    const tabBtns = [...document.querySelectorAll(".win98-tab")];
+    const panels = {
+      chime: document.getElementById("pa-panel-chime"),
+      zones: document.getElementById("pa-panel-zones"),
+      admin: document.getElementById("pa-panel-admin"),
+    };
+
+    function switchTab(key) {
+      playTone(620, 0.04, "square", 0.05);
+      tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === key));
+      Object.entries(panels).forEach(([k, el]) => el.classList.toggle("hidden", k !== key));
+    }
+    tabBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    // Tab 1: Chime schedule cancel (SHA-256 + XOR)
+    const chimeInp = document.getElementById("pa-chime-input");
+    const chimeOut = document.getElementById("pa-chime-out");
+    const micState = document.getElementById("pa-mic-state");
+    const stLeft = document.getElementById("pa-status-left");
+    const stRight = document.getElementById("pa-status-right");
+
+    async function verifyChime() {
+      const code = (chimeInp.value || "").replace(/[^0-9]/g, "");
+      chimeOut.classList.remove("hidden");
+      if (code.length !== 4) {
+        playTone(180, 0.16, "sawtooth", 0.09);
+        chimeOut.className = "win98-output err";
+        chimeOut.textContent = "오류: 교시 시작 시각 숫자 4자리(HHMM)를 입력하세요.";
+        return;
+      }
+      const digest = await sha256Hex(code);
+      if (digest === pz.chimeCodeSha256) {
+        chimeUnlocked = true;
+        const msg = xorBase64Decode(pz.encryptedChimeMsg, code);
+        trackEvent("puzzle_solved", { episode: "ep06", puzzle: "ep06_chime_unlock" });
+        playTone(659, 0.09, "triangle", 0.11);
+        setTimeout(() => playTone(880, 0.14, "triangle", 0.11), 100);
+        chimeOut.className = "win98-output ok";
+        chimeOut.innerHTML = `
+          <div><strong>✅ ${msg}</strong></div>
+          <button type="button" class="win98-btn win98-btn-primary" id="pa-goto-zones-btn" style="margin-top:9px">2. 구역 방송 버튼 확인으로 이동 ▶</button>
+        `;
+        micState.textContent = "🔓 사용 가능 (정상 구역 버튼 1개만 단독 선택하세요)";
+        micState.style.color = "#0b6e35";
+        stLeft.textContent = "CHIME: CANCELLED OK";
+        stRight.textContent = "MIC: READY";
+        document.getElementById("pa-goto-zones-btn").addEventListener("click", () => switchTab("zones"));
+      } else {
+        playTone(155, 0.2, "sawtooth", 0.1);
+        chimeOut.className = "win98-output err";
+        chimeOut.textContent = "승인 거부: 해당 시각에는 예약 오류가 없습니다. 벽면 일과표에서 울리지 않은 교시의 시작 시각 4자리를 다시 확인하세요.";
+      }
+    }
+    document.getElementById("pa-chime-submit").addEventListener("click", verifyChime);
+    chimeInp.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyChime(); });
+
+    // Tab 2: PA Zone selection
+    const zoneOut = document.getElementById("pa-zone-out");
+    const zoneBtns = [...document.querySelectorAll(".pa-zone-btn")];
+
+    document.getElementById("pa-all-btn").addEventListener("click", () => {
+      playTone(130, 0.28, "sawtooth", 0.13);
+      zoneOut.classList.remove("hidden");
+      zoneOut.className = "win98-output err";
+      zoneOut.innerHTML = "<strong>⚠ [누전·과부하 경고] 전체 방송 송출 차단!</strong><br/>인수인계 수첩 수칙에 따라 고장 난 별관 스피커 회선이 포함된 '전체 방송'은 앰프 쇼트 및 차단기 트립을 유발합니다. 반드시 정상 구역 번호 1개만 선택하세요.";
+    });
+
+    document.getElementById("pa-zone-grid").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".pa-zone-btn");
+      if (!btn) return;
+      const num = btn.dataset.zone;
+      const key = `ZONE|${num}`;
+      const digest = await sha256Hex(key);
+
+      zoneBtns.forEach((b) => b.classList.remove("active-ok", "active-err"));
+      zoneOut.classList.remove("hidden");
+
+      if (digest === pz.dangerZoneSha256) {
+        btn.classList.add("active-err");
+        playTone(135, 0.25, "sawtooth", 0.12);
+        zoneOut.className = "win98-output err";
+        zoneOut.innerHTML = `<strong>⚠ [${num}번 구역 — 완전 고장 · 누전 위험!]</strong><br/>방송 수리 요청 일지에 '완전 고장·누전 위험'으로 기재된 위험 회선입니다. 즉시 선택을 중단하세요!`;
+        return;
+      }
+
+      if (digest === pz.safeZoneSha256) {
+        if (!chimeUnlocked) {
+          btn.classList.add("active-ok");
+          playTone(330, 0.14, "square", 0.08);
+          zoneOut.className = "win98-output warn";
+          zoneOut.innerHTML = `
+            <strong>🔒 [${num}번 구역 회선 정상 — 단, 수동 마이크 잠김]</strong><br/>
+            정상 구역 번호를 정확히 찾으셨습니다! 다만 종소리 오류로 수동 마이크가 아직 잠겨 있습니다. 먼저 <strong>[1. 종소리 예약]</strong> 탭에서 오류 교시 시작 시각 4자리를 입력해 예약을 취소하세요.
+            <button type="button" class="win98-btn" id="pa-back-chime-btn" style="margin-top:8px">1. 종소리 예약 탭으로 이동</button>
+          `;
+          document.getElementById("pa-back-chime-btn").addEventListener("click", () => switchTab("chime"));
+          return;
+        }
+
+        btn.classList.add("active-ok");
+        const safeMsg = xorBase64Decode(pz.encryptedSafeZoneMsg, key);
+        recordClearStamp("ep06", "true");
+        trackEvent("puzzle_solved", { episode: "ep06", puzzle: "ep06_pa_true" });
+        playTone(659, 0.09, "triangle", 0.12);
+        setTimeout(() => playTone(880, 0.11, "triangle", 0.12), 95);
+        setTimeout(() => playTone(1046, 0.18, "triangle", 0.12), 195);
+
+        const now = new Date();
+        const serial = `EXL-06-TRUE-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+        const reportText = [
+          "[EXIT LAB 사건 보고서 #06]",
+          "봉인된 학교 방송실: 4교시 종이 울리지 않는다",
+          "🔔 종소리 예약 오류 해제 완료 ████",
+          "🔊 정상 방송 구역 단독 송출 성공",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+        zoneOut.className = "win98-output ok";
+        zoneOut.innerHTML = `
+          <div style="font-weight:800;color:#0b6e35;margin-bottom:6px">✅ ${safeMsg}</div>
+          <div class="wordle-box" style="margin-bottom:10px">${reportText}</div>
+          <button type="button" class="win98-btn" id="pa-copy-true-btn" style="margin-bottom:8px">📋 스포일러 없는 사건 보고서 복사</button>
+          ${
+            trueUrl
+              ? `<a class="win98-btn win98-btn-primary" href="${trueUrl}">정상 구역으로 당직실 구조 요청 (트루 엔딩) ▶</a>`
+              : `<div style="font-size:11.5px;color:#444444"><em>※ EP.06 영상 업로드 후 <code>config.js</code>의 <code>ep06.youtubeIds.N3_TRUE</code>를 연결하면 트루 엔딩 직행 버튼이 활성화됩니다.</em></div>`
+          }
+        `;
+        document.getElementById("pa-copy-true-btn").addEventListener("click", async (ev) => {
+          trackEvent("report_copied", { episode: "ep06", source: "pa_true" });
+          try {
+            await navigator.clipboard.writeText(reportText);
+            playTone(988, 0.08, "sine", 0.08);
+            ev.target.textContent = "✅ 복사 완료! 유튜브 댓글에 붙여넣으세요";
+          } catch {
+            prompt("아래 사건 보고서를 복사해 공유해 보세요:", reportText);
+          }
+        });
+      } else {
+        btn.classList.add("active-err");
+        playTone(185, 0.16, "sawtooth", 0.09);
+        zoneOut.className = "win98-output warn";
+        zoneOut.innerHTML = `<strong>[${num}번 구역 — 출력 불량]</strong><br/>방송 수리 요청 일지에 고장·단선 구역으로 기록된 회선입니다. 수리 일지에 없는 단 하나의 정상 번호를 소거법으로 찾아보세요.`;
+      }
+    });
+
+    // Tab 3: Hidden Admin Record (True Gatekeeping)
+    const adminInp = document.getElementById("pa-admin-input");
+    const adminOut = document.getElementById("pa-admin-out");
+
+    async function verifyAdmin() {
+      const code = (adminInp.value || "").replace(/[^0-9]/g, "");
+      adminOut.classList.remove("hidden");
+      if (code.length !== 4) {
+        playTone(180, 0.16, "sawtooth", 0.09);
+        adminOut.className = "win98-output err";
+        adminOut.textContent = "오류: 관리자 비공개 코드 숫자 4자리를 입력하세요.";
+        return;
+      }
+      const digest = await sha256Hex(code);
+      if (digest === pz.hiddenCodeSha256) {
+        const memo = xorBase64Decode(pz.encryptedHiddenMemo, code);
+        const hiddenVid = pz.encryptedHiddenId ? xorBase64Decode(pz.encryptedHiddenId, code).trim() : "";
+        const hiddenUrl = hiddenVid ? `https://youtu.be/${hiddenVid}` : null;
+
+        recordClearStamp("ep06", "hidden");
+        trackEvent("puzzle_solved", { episode: "ep06", puzzle: "ep06_pa_hidden" });
+        playTone(784, 0.09, "triangle", 0.11);
+        setTimeout(() => playTone(1046, 0.11, "triangle", 0.11), 90);
+        setTimeout(() => playTone(1318, 0.16, "triangle", 0.11), 190);
+
+        const now = new Date();
+        const serial = `EXL-06-S04-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+        const hiddenReport = [
+          "[EXIT LAB 사건 보고서 #06]",
+          "봉인된 학교 방송실: 4교시 종이 울리지 않는다",
+          "🎙 히든 원본 기록 해독 완료 (GRADE S+)",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+        adminOut.className = "win98-output ok";
+        adminOut.innerHTML = `
+          <div style="font-weight:800;color:#000080;margin-bottom:8px;padding:8px;background:#eef3ff;border:1px dashed #000080">${memo}</div>
+          <div class="wordle-box" style="margin-bottom:10px">${hiddenReport}</div>
+          <button type="button" class="win98-btn" id="pa-copy-hid-btn" style="margin-bottom:8px">📋 GRADE S+ 사건 보고서 복사</button>
+          ${
+            hiddenUrl
+              ? `<a class="win98-btn win98-btn-primary" href="${hiddenUrl}">비공개 원본 음성 기록 재생 (히든 엔딩 직행) ▶</a>`
+              : `<div style="font-size:11.5px;color:#444444"><em>※ EP.06 업로드 완료 후 <code>config.js</code>의 <code>encryptedHiddenId</code>(XOR+Base64)를 반영하면 히든 엔딩 비밀 링크가 전용 개방됩니다.</em></div>`
+          }
+        `;
+        document.getElementById("pa-copy-hid-btn").addEventListener("click", async (ev) => {
+          trackEvent("report_copied", { episode: "ep06", source: "pa_hidden" });
+          try {
+            await navigator.clipboard.writeText(hiddenReport);
+            playTone(1174, 0.08, "sine", 0.08);
+            ev.target.textContent = "✅ 복사 완료! GRADE S+ 기록을 공유해 보세요";
+          } catch {
+            prompt("아래 사건 보고서를 복사해 공유해 보세요:", hiddenReport);
+          }
+        });
+      } else {
+        playTone(155, 0.22, "sawtooth", 0.11);
+        adminOut.className = "win98-output err";
+        adminOut.textContent = "접근 거부: 유효하지 않은 관리자 코드입니다. 카세트 정리함 아래를 다시 확인하세요.";
+      }
+    }
+    document.getElementById("pa-admin-submit").addEventListener("click", verifyAdmin);
+    adminInp.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyAdmin(); });
+  }
+
+  // =========================================================================
+  // EP.06 MODE B: CLEARANCE CERTIFICATE (?id=ep06_clear&ending=true|hidden)
+  // =========================================================================
+  function renderEp06ClearBadge() {
+    setTheme("broadcast_room_pa");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.06 봉인된 학교 방송실");
+    const isHidden = endingParam === "secret" || endingParam === "hidden";
+    recordClearStamp("ep06", isHidden ? "hidden" : "true");
+    const rankLabel = isHidden ? "SECTOR S-04 // GRADE S+" : "TRUE ENDING // GRADE A";
+    const rankShort = isHidden ? "SECTOR S-04" : "TRUE CLEAR";
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const serial = `EXL-06-${isHidden ? "S04" : "TRUE6"}-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+    const introUrl = getYoutubeUrl("N0_INTRO", "ep06") || CFG.channelUrl;
+    const shareReport = isHidden
+      ? [
+          "[EXIT LAB 사건 보고서 #06]",
+          "봉인된 학교 방송실: 4교시 종이 울리지 않는다",
+          "🎙 SECTOR S-04 히든 해금 (GRADE S+)",
+          `인증번호: ${serial}`,
+          `당신도 4교시 종소리의 진실을 찾을 수 있을까? ▶ ${introUrl}`,
+        ].join("\n")
+      : [
+          "[EXIT LAB 사건 보고서 #06]",
+          "봉인된 학교 방송실: 4교시 종이 울리지 않는다",
+          "🔔 종소리 오류 해제 · 정상 구역 구조 요청 성공",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+    document.title = `EXIT LAB — EP.06 클리어 인증서 (${rankShort})`;
+    app.innerHTML = `
+      <section class="card">
+        <div class="win98-titlebar">
+          <span>🏆 EXIT LAB PHASE 06 CLEARANCE</span>
+          <span>[${rankShort}]</span>
+        </div>
+        <div class="win98-body">
+          <div class="win98-panel">
+            <div style="font-family:var(--font-mono);font-weight:800;color:${isHidden ? "#8a5a00" : "#000080"};margin-bottom:6px">${rankLabel}</div>
+            <h1 style="font-size:19px;margin:0 0 8px;color:#111111">6단계 서원고 방송실 사건 해결 인증서</h1>
+            <p class="subtitle">${
+              isHidden
+                ? "축하합니다! 비공개 관리자 코드를 해독해 EXIT LAB 음향 반응 실험 구역 S-04의 원본 음성 기록에 도달했습니다."
+                : "축하합니다! 4교시 종소리 예약 오류를 해제하고 유일한 정상 방송 구역으로 당직실 구조를 요청해 탈출했습니다."
+            }</p>
+            <div class="cert-grid">
+              <div class="cert-cell"><span class="cert-label">SUBJECT ID</span><span class="cert-val">${CFG.subjectId}</span></div>
+              <div class="cert-cell"><span class="cert-label">CLEARANCE RANK</span><span class="cert-val">${rankShort}</span></div>
+              <div class="cert-cell"><span class="cert-label">TIMESTAMP</span><span class="cert-val">${dateStr}</span></div>
+              <div class="cert-cell"><span class="cert-label">SERIAL CODE</span><span class="cert-val">${serial}</span></div>
+            </div>
+            <div class="wordle-box" style="margin-bottom:10px">${shareReport}</div>
+            <button type="button" class="win98-btn win98-btn-primary" id="e6-copy-cert-btn" style="margin-bottom:8px">📋 스포일러 없는 사건 보고서 복사</button>
+            <div class="btn-row">
+              <button type="button" class="win98-btn" id="e6-dl-cert-btn">🖼 인증서 저장</button>
+              <a class="win98-btn" href="${CFG.channelUrl}" target="_blank" rel="noopener">▶ 채널 가기</a>
+            </div>
+          </div>
+          ${buildStampArchiveHtml("ep06")}
+        </div>
+      </section>
+    `;
+
+    document.getElementById("e6-copy-cert-btn").addEventListener("click", async (e) => {
+      trackEvent("report_copied", { episode: "ep06", source: isHidden ? "cert_hidden" : "cert_true" });
+      try {
+        await navigator.clipboard.writeText(shareReport);
+        playTone(1046, 0.09, "triangle", 0.09);
+        e.target.textContent = "✅ 복사 완료! 댓글이나 SNS에 공유해 보세요";
+      } catch {
+        prompt("아래 사건 보고서를 복사해 공유해 보세요:", shareReport);
+      }
+    });
+
+    document.getElementById("e6-dl-cert-btn").addEventListener("click", () => {
+      const c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1350;
+      const g = c.getContext("2d");
+      g.fillStyle = "#c0c0c0";
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#000080";
+      g.fillRect(48, 48, c.width - 96, 86);
+      g.strokeStyle = "#404040";
+      g.lineWidth = 8;
+      g.strokeRect(48, 48, c.width - 96, c.height - 96);
+
+      g.fillStyle = "#ffffff";
+      g.font = "800 34px Consolas, monospace";
+      g.fillText("EXIT LAB // PHASE 06 CLEARANCE", 84, 104);
+
+      g.fillStyle = "#111111";
+      g.font = "800 54px Malgun Gothic, sans-serif";
+      g.fillText("EP.06 봉인된 학교 방송실", 96, 250);
+      g.fillText(isHidden ? "SECTOR S-04 히든 인증" : "4교시 종소리 탈출 인증", 96, 330);
+
+      g.fillStyle = isHidden ? "#8a5a00" : "#000080";
+      g.font = "800 40px Consolas, monospace";
+      g.fillText(rankLabel, 96, 430);
+
+      g.fillStyle = "#ffffff";
+      g.fillRect(96, 500, 888, 420);
+      g.strokeStyle = "#808080";
+      g.lineWidth = 4;
+      g.strokeRect(96, 500, 888, 420);
+
+      g.fillStyle = "#111111";
+      g.font = "700 34px Consolas, monospace";
+      g.fillText(`SUBJECT : ${CFG.subjectId}`, 140, 590);
+      g.fillText(`RANK    : ${rankShort}`, 140, 670);
+      g.fillText(`DATE    : ${dateStr}`, 140, 750);
+      g.fillText(`SERIAL  : ${serial}`, 140, 830);
+
+      g.fillStyle = "#333333";
+      g.font = "600 28px Malgun Gothic, sans-serif";
+      g.fillText("YouTube: EXIT LAB (@exitlab_kr)", 96, 1210);
+
+      const a = document.createElement("a");
+      a.download = `EXITLAB_EP06_${rankShort.replace(/\s+/g, "_")}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    });
+  }
+
+  // =========================================================================
   // HUB (No ?id parameter) — Spoiler-Free Public Index
   // (Clear certificates, spoiler clues, and unreleased episodes are hidden here
   //  and remain accessible only via direct ?id=... links inside YouTube videos.)
@@ -2135,6 +2568,7 @@
     setFooterLabel("EXIT LAB (@exitlab_kr) · FIELD TERMINAL HUB");
     document.title = "EXIT LAB — 현장 단말기 허브";
 
+    const ep06Intro = getYoutubeUrl("N0_INTRO", "ep06");
     const ep05Intro = getYoutubeUrl("N0_INTRO", "ep05");
     const ep04Intro = getYoutubeUrl("N0_INTRO", "ep04");
     const ep03Intro = getYoutubeUrl("N0_INTRO", "ep03");
@@ -2142,6 +2576,29 @@
     const ep01Intro = CFG.ep01 && CFG.ep01.youtubeIds && CFG.ep01.youtubeIds.N0_INTRO
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : null;
+
+    const ep06Released = !(CFG.ep06 && CFG.ep06.releaseAt) || Date.now() >= Date.parse(CFG.ep06.releaseAt);
+    const ep06Block = (ep06Intro && ep06Released)
+      ? `
+        <div class="hub-section-title">EP.06 — 봉인된 학교 방송실: 4교시 종이 울리지 않는다</div>
+        <div class="hub-list">
+          <a class="hub-item" href="${ep06Intro}" target="_blank" rel="noopener">
+            <div>
+              <div class="hub-item-title">▶ EP.06 유튜브 본편 시작하기</div>
+              <div class="hub-item-sub">방과 후 봉인된 서원고 3층 방송실 1인칭 방탈출</div>
+            </div>
+            <span class="hub-tag">PLAY</span>
+          </a>
+          <a class="hub-item" href="?id=ep06_pa">
+            <div>
+              <div class="hub-item-title">서원고 교내 방송·종소리 관리기 v1.8</div>
+              <div class="hub-item-sub">종소리 예약 취소 · 정상 방송 구역 선택 및 관리자 기록 단말기</div>
+            </div>
+            <span class="hub-tag">WIN98</span>
+          </a>
+        </div>
+      `
+      : "";
 
     const ep05Released = !(CFG.ep05 && CFG.ep05.releaseAt) || Date.now() >= Date.parse(CFG.ep05.releaseAt);
     const ep05Block = (ep05Intro && ep05Released)
@@ -2195,6 +2652,8 @@
         <p class="subtitle">스포일러 방지를 위해 엔딩 인증서와 단서 해독 페이지는 유튜브 영상 내 링크로만 개방됩니다. 먼저 유튜브 본편을 플레이해 주세요.</p>
 
         ${buildStampArchiveHtml()}
+
+        ${ep06Block}
 
         ${ep05Block}
 
@@ -2288,5 +2747,7 @@
   else if (terminalId === "ep04_clear") renderEp04ClearBadge();
   else if (terminalId === "ep05_dos") renderEp05Dos();
   else if (terminalId === "ep05_clear") renderEp05ClearBadge();
+  else if (terminalId === "ep06_pa") renderEp06Pa();
+  else if (terminalId === "ep06_clear") renderEp06ClearBadge();
   else renderHub();
 })();

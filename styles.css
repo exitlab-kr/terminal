@@ -1233,3 +1233,406 @@ body.theme-videoshop_dos .card {
   color: #8ab4ff;
   flex-shrink: 0;
 }
+
+/* =========================================================================
+   EP.06 THEME: SEOWON HIGH SCHOOL PA CONTROLLER v1.8 (Win98/2000 #C0C0C0)
+   ========================================================================= */
+body.theme-broadcast_room_pa {
+  --bg: #008080;
+  --panel: #c0c0c0;
+  --panel-border: #808080;
+  --text: #111111;
+  --muted: #3f3f3f;
+  --accent: #000080;
+  --accent-soft: rgba(0, 0, 128, 0.1);
+  --ok: #0b6e35;
+  --danger: #b01818;
+  background: linear-gradient(160deg, #1d4e56 0%, #0d3238 100%);
+  color: #111111;
+}
+
+body.theme-broadcast_room_pa .scanlines,
+body.theme-broadcast_room_pa .noise-layer {
+  opacity: 0.08;
+}
+
+body.theme-broadcast_room_pa .topbar {
+  background: #c0c0c0;
+  border-bottom: 2px solid #808080;
+  color: #111111;
+}
+
+body.theme-broadcast_room_pa .brand-name {
+  color: #000080;
+}
+
+body.theme-broadcast_room_pa .meta-pill {
+  background: #ffffff;
+  color: #111111;
+  border: 2px inset #dfdfdf;
+  border-radius: 0;
+}
+
+body.theme-broadcast_room_pa .card {
+  background: #c0c0c0;
+  color: #111111;
+  border-radius: 0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+  padding: 6px 6px 14px;
+}
+
+body.theme-broadcast_room_pa .subtitle {
+  color: #2b2b2b;
+}
+
+body.theme-broadcast_room_pa .footer {
+  color: #d8ecee;
+}
+
+body.theme-broadcast_room_pa .footer-link {
+  color: #ffffff;
+}
+
+.win98-titlebar {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.win98-winbtns {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.win98-winbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 16px;
+  background: #c0c0c0;
+  color: #000000;
+  font-size: 11px;
+  font-weight: 900;
+  border-top: 1px solid #ffffff;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #404040;
+  border-bottom: 1px solid #404040;
+}
+
+.win98-body {
+  padding: 4px 10px 6px;
+}
+
+.win98-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 2;
+}
+
+.win98-tab {
+  padding: 8px 6px;
+  background: #b4b4b4;
+  color: #222222;
+  font-size: 12px;
+  font-weight: 700;
+  border-top: 2px solid #efefef;
+  border-left: 2px solid #efefef;
+  border-right: 2px solid #555555;
+  border-bottom: 2px solid #808080;
+  cursor: pointer;
+}
+
+.win98-tab.active {
+  background: #c0c0c0;
+  color: #000080;
+  border-top-color: #ffffff;
+  border-left-color: #ffffff;
+  border-bottom-color: #c0c0c0;
+  padding-top: 9px;
+  margin-top: -2px;
+}
+
+.win98-panel {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  padding: 12px;
+}
+
+.win98-inset {
+  background: #ffffff;
+  color: #111111;
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding: 10px 11px;
+  margin-bottom: 11px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.win98-alert-row {
+  display: flex;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px dotted #c6c6c6;
+}
+
+.win98-alert-row:last-child {
+  border-bottom: none;
+}
+
+.win98-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  background: #e8e8e8;
+  border: 1px solid #808080;
+}
+
+.win98-badge.err {
+  background: #ffd6d6;
+  color: #9e0b0b;
+  border-color: #b01818;
+}
+
+.win98-badge.warn {
+  background: #fff1c2;
+  color: #7c4d00;
+  border-color: #a87000;
+}
+
+.win98-field {
+  margin-bottom: 10px;
+}
+
+.win98-field label {
+  display: block;
+  font-size: 12.2px;
+  font-weight: 800;
+  color: #111111;
+  margin-bottom: 5px;
+}
+
+.win98-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #000080;
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-align: center;
+  outline: none;
+}
+
+.win98-btn {
+  width: 100%;
+  padding: 10px 12px;
+  background: #c0c0c0;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 800;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.win98-btn:active {
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding-top: 11px;
+  padding-bottom: 9px;
+}
+
+.win98-btn-primary {
+  background: #000080;
+  color: #ffffff;
+  border-top-color: #6b9bff;
+  border-left-color: #6b9bff;
+  border-right-color: #000033;
+  border-bottom-color: #000033;
+}
+
+.win98-btn-danger {
+  background: #b01818;
+  color: #ffffff;
+  border-top-color: #ff8a8a;
+  border-left-color: #ff8a8a;
+  border-right-color: #550000;
+  border-bottom-color: #550000;
+}
+
+.pa-zone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pa-zone-btn {
+  padding: 14px 6px;
+  background: #d4d0c8;
+  color: #111111;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pa-zone-btn span.pa-zone-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #555555;
+}
+
+.pa-zone-btn.active-ok {
+  background: #d8f5e3;
+  border-color: #0b6e35;
+  color: #074f25;
+}
+
+.pa-zone-btn.active-err {
+  background: #ffd9d9;
+  border-color: #b01818;
+  color: #8a0c0c;
+}
+
+.win98-output {
+  margin-top: 11px;
+  padding: 11px 12px;
+  background: #ffffff;
+  color: #111111;
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  font-size: 12.6px;
+  line-height: 1.6;
+}
+
+.win98-output.ok {
+  background: #edf9f1;
+  border: 2px solid #0b6e35;
+}
+
+.win98-output.err {
+  background: #fff0f0;
+  border: 2px solid #b01818;
+  color: #7c0d0d;
+}
+
+.win98-output.warn {
+  background: #fff9e6;
+  border: 2px solid #a87000;
+  color: #633d00;
+}
+
+.win98-statusbar {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #222222;
+}
+
+.win98-status-cell {
+  flex: 1;
+  padding: 4px 7px;
+  background: #c0c0c0;
+  border-top: 1px solid #808080;
+  border-left: 1px solid #808080;
+  border-right: 1px solid #ffffff;
+  border-bottom: 1px solid #ffffff;
+}
+
+body.theme-broadcast_room_pa .wordle-box {
+  background: #f4f4f4;
+  color: #111111;
+  border: 1px dashed #404040;
+}
+
+body.theme-broadcast_room_pa .cert-cell {
+  background: #ffffff;
+  border: 2px inset #dfdfdf;
+  border-radius: 0;
+}
+
+body.theme-broadcast_room_pa .cert-label {
+  color: #555555;
+}
+
+body.theme-broadcast_room_pa .cert-val {
+  color: #000080;
+}
+
+body.theme-broadcast_room_pa .stamp-panel {
+  background: #d4d0c8;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  border-radius: 0;
+}
+
+body.theme-broadcast_room_pa .stamp-chip {
+  background: #ffffff;
+  border: 1px solid #808080;
+  border-radius: 0;
+}
+
+body.theme-broadcast_room_pa .stamp-title {
+  color: #111111;
+}
+
+body.theme-broadcast_room_pa .stamp-sub {
+  color: #444444;
+}
