@@ -79,7 +79,7 @@ window.EXITLAB_CONFIG = {
     theme: "broadcast_room_pa",
     releaseAt: "2026-12-25T19:00:00+09:00",
     youtubeIds: {
-      N0_INTRO: "ogTczfn9CuE",
+      N0_INTRO: "NDoDpu6HZ68",
       N2_GATE: "gsnf16OO0ao",
       N3_TRUE: "hBNwfTDd-jQ",
     },
