@@ -73,6 +73,29 @@
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : CFG.channelUrl;
     const ep05Released = !(CFG.ep05 && CFG.ep05.releaseAt) || Date.now() >= Date.parse(CFG.ep05.releaseAt);
+    const ep07Released = !(CFG.ep07 && CFG.ep07.releaseAt) || Date.now() >= Date.parse(CFG.ep07.releaseAt);
+    const ep07Block = (ep07Intro && ep07Released)
+      ? `
+        <div class="hub-section-title">EP.07 — 폐쇄된 야간 종합병원: 제4병동 MRI실</div>
+        <div class="hub-list">
+          <a class="hub-item" href="${ep07Intro}" target="_blank" rel="noopener">
+            <div>
+              <div class="hub-item-title">▶ EP.07 유튜브 본편 시작하기</div>
+              <div class="hub-item-sub">꺼지지 않은 MRI 자석과 지하 2층 제4병동 1인칭 방탈출</div>
+            </div>
+            <span class="hub-tag">PLAY</span>
+          </a>
+          <a class="hub-item" href="?id=ep07_mri">
+            <div>
+              <div class="hub-item-title">제4병동 EMR · MRI 안전 제어 v2.1</div>
+              <div class="hub-item-sub">자석 안전 해제 · 지하 2층 비상구 개방 및 비공개 의무기록 단말기</div>
+            </div>
+            <span class="hub-tag">EMR</span>
+          </a>
+        </div>
+      `
+      : "";
+
     const ep06Released = !(CFG.ep06 && CFG.ep06.releaseAt) || Date.now() >= Date.parse(CFG.ep06.releaseAt);
     const catalog = [
       { key: "ep01", code: "EP.01", title: "자정의 404호", url: ep01Url, pilot: true },
@@ -2588,6 +2611,7 @@
     setFooterLabel("EXIT LAB (@exitlab_kr) · FIELD TERMINAL HUB");
     document.title = "EXIT LAB — 현장 단말기 허브";
 
+    const ep07Intro = getYoutubeUrl("N0_INTRO", "ep07");
     const ep06Intro = getYoutubeUrl("N0_INTRO", "ep06");
     const ep05Intro = getYoutubeUrl("N0_INTRO", "ep05");
     const ep04Intro = getYoutubeUrl("N0_INTRO", "ep04");
@@ -2596,6 +2620,29 @@
     const ep01Intro = CFG.ep01 && CFG.ep01.youtubeIds && CFG.ep01.youtubeIds.N0_INTRO
       ? `https://youtu.be/${CFG.ep01.youtubeIds.N0_INTRO}`
       : null;
+
+    const ep07Released = !(CFG.ep07 && CFG.ep07.releaseAt) || Date.now() >= Date.parse(CFG.ep07.releaseAt);
+    const ep07Block = (ep07Intro && ep07Released)
+      ? `
+        <div class="hub-section-title">EP.07 — 폐쇄된 야간 종합병원: 제4병동 MRI실</div>
+        <div class="hub-list">
+          <a class="hub-item" href="${ep07Intro}" target="_blank" rel="noopener">
+            <div>
+              <div class="hub-item-title">▶ EP.07 유튜브 본편 시작하기</div>
+              <div class="hub-item-sub">꺼지지 않은 MRI 자석과 지하 2층 제4병동 1인칭 방탈출</div>
+            </div>
+            <span class="hub-tag">PLAY</span>
+          </a>
+          <a class="hub-item" href="?id=ep07_mri">
+            <div>
+              <div class="hub-item-title">제4병동 EMR · MRI 안전 제어 v2.1</div>
+              <div class="hub-item-sub">자석 안전 해제 · 지하 2층 비상구 개방 및 비공개 의무기록 단말기</div>
+            </div>
+            <span class="hub-tag">EMR</span>
+          </a>
+        </div>
+      `
+      : "";
 
     const ep06Released = !(CFG.ep06 && CFG.ep06.releaseAt) || Date.now() >= Date.parse(CFG.ep06.releaseAt);
     const ep06Block = (ep06Intro && ep06Released)
@@ -2672,6 +2719,8 @@
         <p class="subtitle">스포일러 방지를 위해 엔딩 인증서와 단서 해독 페이지는 유튜브 영상 내 링크로만 개방됩니다. 먼저 유튜브 본편을 플레이해 주세요.</p>
 
         ${buildStampArchiveHtml()}
+
+        ${ep07Block}
 
         ${ep06Block}
 
@@ -2755,6 +2804,252 @@
     `;
   }
 
+  // =========================================================================
+  // EP.07 MODE: HANBIT HOSPITAL WARD 4 EMR · MRI CONTROL (?id=ep07_mri)
+  // =========================================================================
+  function renderEp07Mri() {
+    const pz = CFG.puzzles.ep07_mri;
+    setTheme(pz.theme || "hospital_ward4_mri");
+    setFooterLabel("EXIT LAB (@exitlab_kr) · EP.07 제4병동 MRI실");
+    document.title = "EXIT LAB — 제4병동 EMR · MRI 안전 제어 v2.1 (EP.07)";
+
+    const introUrl = getYoutubeUrl("N0_INTRO", "ep07") || CFG.channelUrl;
+    const trueUrl = getYoutubeUrl("N3_TRUE", "ep07");
+    let magnetOff = false;
+
+    const alertsHtml = (pz.systemAlerts || [])
+      .map((a) => `<div class="emr-alert ${a.level}"><strong>[${a.code}]</strong> ${a.text}</div>`)
+      .join("");
+
+    const exitsHtml = (pz.exitZones || [])
+      .map(
+        (z) => `
+          <button type="button" class="emr-exit-btn" data-exit="${z.num}">
+            <div style="font-weight:800;font-size:14px">${z.name} — ${z.desc}</div>
+          </button>
+        `,
+      )
+      .join("");
+
+    app.innerHTML = `
+      <section class="card" style="padding:0;overflow:hidden">
+        <div class="emr-topbar">
+          <span>🏥 ${pz.systemTitle}</span>
+          <span id="mri-status-badge" class="emr-badge danger">MAGNET ACTIVE · 위험</span>
+        </div>
+        <div style="padding:18px">
+          <div style="font-size:12px;color:#93c5fd;margin-bottom:10px;font-family:var(--font-mono)">${pz.roomLabel}</div>
+          <div id="mri-alerts">${alertsHtml}</div>
+
+          <div class="emr-tabs">
+            <button type="button" class="emr-tab active" data-tab="magnet">1. 자석 안전 해제</button>
+            <button type="button" class="emr-tab" data-tab="exit">2. 비상구 개방</button>
+            <button type="button" class="emr-tab" data-tab="hidden">3. 비공개 의무기록</button>
+          </div>
+
+          <div id="mri-pane-magnet">
+            <p class="subtitle" style="margin-bottom:10px">철거 전 감자 95% 대기 중입니다. 안전 수칙 안내문에 따라 <strong>안전 해제 코드 4자리</strong>를 입력하십시오.</p>
+            <input type="text" id="mri-code-input" class="emr-input" inputmode="numeric" maxlength="4" placeholder="____" autocomplete="off" />
+            <button type="button" class="emr-btn emr-btn-primary" id="mri-code-submit">안전 해제 실행 ▶</button>
+            <div id="mri-code-out" class="emr-out hidden"></div>
+          </div>
+
+          <div id="mri-pane-exit" class="hidden">
+            <p class="subtitle" style="margin-bottom:10px">지하 2층 비상 연결문 4곳 중 <strong>지상 경비실 계단으로 연결된 유일한 정상 출구</strong> 1곳을 선택하세요.</p>
+            <div class="emr-exit-grid" id="mri-exit-grid">${exitsHtml}</div>
+            <div id="mri-exit-out" class="emr-out hidden"></div>
+          </div>
+
+          <div id="mri-pane-hidden" class="hidden">
+            <p class="subtitle" style="margin-bottom:10px">관리자 전용 비공개 의무기록 아카이브입니다. 병동 어딘가에서 발견한 <strong>4자리 기밀 코드</strong>를 입력하세요.</p>
+            <input type="text" id="mri-hidden-input" class="emr-input" inputmode="numeric" maxlength="4" placeholder="____" autocomplete="off" />
+            <button type="button" class="emr-btn emr-btn-primary" id="mri-hidden-submit">비공개 의무기록 조회 ▶</button>
+            <div id="mri-hidden-out" class="emr-out hidden"></div>
+          </div>
+        </div>
+      </section>
+    `;
+
+    const tabs = [...document.querySelectorAll(".emr-tab")];
+    const panes = {
+      magnet: document.getElementById("mri-pane-magnet"),
+      exit: document.getElementById("mri-pane-exit"),
+      hidden: document.getElementById("mri-pane-hidden"),
+    };
+    function switchTab(name) {
+      tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+      Object.entries(panes).forEach(([k, el]) => el.classList.toggle("hidden", k !== name));
+    }
+    tabs.forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+
+    const badge = document.getElementById("mri-status-badge");
+    const codeInp = document.getElementById("mri-code-input");
+    const codeOut = document.getElementById("mri-code-out");
+
+    async function verifyMagnet() {
+      const code = (codeInp.value || "").replace(/[^0-9]/g, "");
+      codeOut.classList.remove("hidden");
+      if (code.length !== 4) {
+        playTone(170, 0.16, "sawtooth", 0.09);
+        codeOut.className = "emr-out err";
+        codeOut.textContent = "오류: 숫자 4자리를 입력하세요.";
+        return;
+      }
+      if ((await sha256Hex(code)) === pz.magnetCodeSha256) {
+        magnetOff = true;
+        badge.className = "emr-badge safe";
+        badge.textContent = "MAGNET OFF · 안전";
+        const msg = xorBase64Decode(pz.encryptedMagnetMsg, code);
+        playTone(659, 0.09, "triangle", 0.12);
+        setTimeout(() => playTone(988, 0.16, "triangle", 0.12), 100);
+        codeOut.className = "emr-out ok";
+        codeOut.innerHTML = `
+          <div style="font-weight:800;margin-bottom:8px">✅ ${msg}</div>
+          <button type="button" class="emr-btn emr-btn-primary" id="mri-goto-exit">2. 비상구 개방 탭으로 이동 ▶</button>
+        `;
+        document.getElementById("mri-goto-exit").addEventListener("click", () => switchTab("exit"));
+      } else {
+        playTone(150, 0.22, "sawtooth", 0.11);
+        codeOut.className = "emr-out err";
+        codeOut.textContent = "승인 거부: 코드가 일치하지 않습니다. 차트 보관함의 MRI 장비 점검 일지를 다시 확인하세요.";
+      }
+    }
+    document.getElementById("mri-code-submit").addEventListener("click", verifyMagnet);
+    codeInp.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyMagnet(); });
+
+    const exitOut = document.getElementById("mri-exit-out");
+    const exitBtns = [...document.querySelectorAll(".emr-exit-btn")];
+    document.getElementById("mri-exit-grid").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".emr-exit-btn");
+      if (!btn) return;
+      const num = btn.dataset.exit;
+      const key = `EXIT|${num}`;
+      const digest = await sha256Hex(key);
+      exitBtns.forEach((b) => b.classList.remove("active-ok", "active-err"));
+      exitOut.classList.remove("hidden");
+
+      if (digest === pz.safeExitSha256) {
+        if (!magnetOff) {
+          btn.classList.add("active-err");
+          playTone(140, 0.24, "sawtooth", 0.12);
+          exitOut.className = "emr-out warn";
+          exitOut.innerHTML = `
+            <strong>⚠ [경고: MRI 자석 작동 중 — 검사실 통과 불가]</strong><br/>
+            정상 출구 번호를 정확히 찾으셨지만, 강한 자기장이 살아 있어 검사실을 통과할 수 없습니다. 먼저 <strong>[1. 자석 안전 해제]</strong> 탭에서 자석을 안전하게 끄세요.
+            <button type="button" class="emr-btn" id="mri-back-magnet" style="margin-top:8px">1. 자석 안전 해제 탭으로 이동</button>
+          `;
+          document.getElementById("mri-back-magnet").addEventListener("click", () => switchTab("magnet"));
+          return;
+        }
+        btn.classList.add("active-ok");
+        const okMsg = xorBase64Decode(pz.encryptedSafeExitMsg, key);
+        recordClearStamp("ep07", "true");
+        trackEvent("puzzle_solved", { episode: "ep07", puzzle: "ep07_mri_true" });
+        playTone(659, 0.09, "triangle", 0.12);
+        setTimeout(() => playTone(880, 0.11, "triangle", 0.12), 95);
+        setTimeout(() => playTone(1046, 0.18, "triangle", 0.12), 195);
+
+        const now = new Date();
+        const serial = `EXL-07-TRUE-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+        const report = [
+          "[EXIT LAB 사건 보고서 #07]",
+          "폐쇄된 야간 종합병원: 제4병동 MRI실",
+          "🧲 MRI 자석 안전 해제 완료 ████",
+          "🚪 지상 비상 계단 직통 출구 개방 성공",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+        exitOut.className = "emr-out ok";
+        exitOut.innerHTML = `
+          <div style="font-weight:800;margin-bottom:8px">✅ ${okMsg}</div>
+          <div class="wordle-box" style="margin-bottom:10px">${report}</div>
+          <button type="button" class="emr-btn" id="mri-copy-true" style="margin-bottom:8px">📋 스포일러 없는 사건 보고서 복사</button>
+          ${
+            trueUrl
+              ? `<a class="emr-btn emr-btn-primary" href="${trueUrl}">자석 해제 후 비상문으로 탈출 (트루 엔딩) ▶</a>`
+              : `<div style="font-size:11.5px;color:#93c5fd"><em>※ EP.07 유튜브 업로드 후 트루 엔딩 직행 링크가 활성화됩니다.</em></div>`
+          }
+        `;
+        document.getElementById("mri-copy-true").addEventListener("click", async (ev) => {
+          try {
+            await navigator.clipboard.writeText(report);
+            ev.target.textContent = "✅ 복사 완료! 유튜브 댓글에 붙여넣으세요";
+          } catch {
+            prompt("사건 보고서를 복사해 보세요:", report);
+          }
+        });
+      } else {
+        btn.classList.add("active-err");
+        playTone(170, 0.18, "sawtooth", 0.1);
+        const reasons = {
+          "1": "외부 용접 봉쇄 완료 (통과 불가 — 폐쇄 점검표 확인)",
+          "2": "신관 공사로 바깥 방화 셔터 완전 차단 (시설팀장 음성 메모 확인)",
+          "3": "지하 설비 기계실 막다른 길 (외부 탈출 불가)",
+        };
+        exitOut.className = "emr-out err";
+        exitOut.innerHTML = `<strong>[${num}번 구역 — 탈출 불가]</strong><br/>${reasons[num] || "폐쇄된 구역입니다."}`;
+      }
+    });
+
+    const hidInp = document.getElementById("mri-hidden-input");
+    const hidOut = document.getElementById("mri-hidden-out");
+    async function verifyHidden() {
+      const code = (hidInp.value || "").replace(/[^0-9]/g, "");
+      hidOut.classList.remove("hidden");
+      if (code.length !== 4) {
+        playTone(170, 0.16, "sawtooth", 0.09);
+        hidOut.className = "emr-out err";
+        hidOut.textContent = "오류: 비공개 의무기록 코드 4자리를 입력하세요.";
+        return;
+      }
+      if ((await sha256Hex(code)) === pz.hiddenCodeSha256) {
+        const memo = xorBase64Decode(pz.encryptedHiddenMemo, code);
+        const hiddenVid = pz.encryptedHiddenId ? xorBase64Decode(pz.encryptedHiddenId, code).trim() : "";
+        const hiddenUrl = hiddenVid ? `https://youtu.be/${hiddenVid}` : null;
+        recordClearStamp("ep07", "hidden");
+        trackEvent("puzzle_solved", { episode: "ep07", puzzle: "ep07_mri_hidden" });
+        playTone(784, 0.09, "triangle", 0.11);
+        setTimeout(() => playTone(1046, 0.12, "triangle", 0.11), 95);
+        setTimeout(() => playTone(1318, 0.18, "triangle", 0.11), 195);
+
+        const now = new Date();
+        const serial = `EXL-07-S00-${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+        const hReport = [
+          "[EXIT LAB 사건 보고서 #07]",
+          "폐쇄된 야간 종합병원: 제4병동 MRI실",
+          "🧠 SUBJECT #0404 통합 뇌파 기록 해금 (GRADE S+)",
+          `인증번호: ${serial} ▶ ${introUrl}`,
+        ].join("\n");
+
+        hidOut.className = "emr-out ok";
+        hidOut.innerHTML = `
+          <div style="font-weight:800;margin-bottom:8px;padding:10px;border:1px dashed #34d399;border-radius:6px">${memo}</div>
+          <div class="wordle-box" style="margin-bottom:10px">${hReport}</div>
+          <button type="button" class="emr-btn" id="mri-copy-hid" style="margin-bottom:8px">📋 GRADE S+ 사건 보고서 복사</button>
+          ${
+            hiddenUrl
+              ? `<a class="emr-btn emr-btn-primary" href="${hiddenUrl}">비공개 의무기록 재생 (히든 엔딩 직행) ▶</a>`
+              : `<div style="font-size:11.5px;color:#a7f3d0"><em>※ EP.07 유튜브 업로드 완료 후 히든 엔딩 비밀 링크가 전용 개방됩니다.</em></div>`
+          }
+        `;
+        document.getElementById("mri-copy-hid").addEventListener("click", async (ev) => {
+          try {
+            await navigator.clipboard.writeText(hReport);
+            ev.target.textContent = "✅ 복사 완료! GRADE S+ 기록을 공유해 보세요";
+          } catch {
+            prompt("사건 보고서를 복사해 보세요:", hReport);
+          }
+        });
+      } else {
+        playTone(150, 0.22, "sawtooth", 0.11);
+        hidOut.className = "emr-out err";
+        hidOut.textContent = "접근 거부: 유효하지 않은 의무기록 코드입니다. 차트함 옆 문서 파쇄기 틈을 다시 확인하세요.";
+      }
+    }
+    document.getElementById("mri-hidden-submit").addEventListener("click", verifyHidden);
+    hidInp.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyHidden(); });
+  }
+
   // Router
   if (terminalId === "ep02_paper") renderUvScanner();
   else if (terminalId === "ep02_panel") renderNumpad();
@@ -2769,5 +3064,6 @@
   else if (terminalId === "ep05_clear") renderEp05ClearBadge();
   else if (terminalId === "ep06_pa") renderEp06Pa();
   else if (terminalId === "ep06_clear") renderEp06ClearBadge();
+  else if (terminalId === "ep07_mri") renderEp07Mri();
   else renderHub();
 })();

@@ -1734,3 +1734,143 @@ body.theme-broadcast_room_pa .dzg-cross-link {
   border: 2px solid #000080;
   box-shadow: none;
 }
+
+
+/* =========================================================================
+   EP.07 THEME: HANBIT HOSPITAL WARD 4 EMR · MRI CONTROL v2.1
+   ========================================================================= */
+body.theme-hospital_ward4_mri {
+  background: radial-gradient(circle at 20% 0%, #0e2436 0%, #07121c 60%, #040a10 100%);
+  color: #e2f1ff;
+}
+body.theme-hospital_ward4_mri .card {
+  background: rgba(11, 22, 34, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+.emr-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #0d2b45, #123c5c);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #bae6fd;
+  border-radius: 10px 10px 0 0;
+}
+.emr-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.emr-badge.danger {
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid #f87171;
+  color: #fecaca;
+}
+.emr-badge.safe {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+}
+.emr-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 14px 0;
+}
+.emr-tab {
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: rgba(15, 31, 48, 0.85);
+  color: #93c5fd;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.emr-tab.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+.emr-alert {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  margin-bottom: 6px;
+  border-left: 3px solid #38bdf8;
+  background: rgba(15, 35, 54, 0.72);
+  color: #d8eeff;
+}
+.emr-alert.err { border-left-color: #f87171; background: rgba(68, 16, 24, 0.55); color: #fecaca; }
+.emr-alert.warn { border-left-color: #fbbf24; background: rgba(58, 42, 12, 0.55); color: #fde68a; }
+.emr-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(56, 189, 248, 0.5);
+  background: #06101a;
+  color: #38bdf8;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.25em;
+  margin-bottom: 10px;
+}
+.emr-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(14, 42, 66, 0.9);
+  color: #e0f2fe;
+  font-weight: 800;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.emr-btn-primary {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+.emr-exit-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.emr-exit-btn {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(12, 26, 40, 0.9);
+  color: #e2f1ff;
+  cursor: pointer;
+}
+.emr-exit-btn.active-ok { border-color: #34d399; background: rgba(6, 78, 59, 0.55); }
+.emr-exit-btn.active-err { border-color: #f87171; background: rgba(76, 16, 24, 0.55); }
+.emr-out {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 12.8px;
+  line-height: 1.65;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(8, 18, 30, 0.9);
+}
+.emr-out.ok { border-color: #34d399; background: rgba(6, 56, 42, 0.6); color: #d1fae5; }
+.emr-out.warn { border-color: #fbbf24; background: rgba(60, 42, 10, 0.6); color: #fef3c7; }
+.emr-out.err { border-color: #f87171; background: rgba(74, 16, 24, 0.65); color: #fee2e2; }

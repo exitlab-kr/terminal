@@ -85,6 +85,19 @@ window.EXITLAB_CONFIG = {
     },
   },
 
+  // EP07 《폐쇄된 야간 종합병원: 제4병동 MRI실》 (2027-01-01 19:00 자동 허브 개방)
+  // ※ N3_HIDDEN은 평문 스포일러 차단을 위해 encryptedHiddenId (0404 키 XOR+Base64)로만 등록합니다.
+  ep07: {
+    episodeCode: "EP.07",
+    episodeTitle: "폐쇄된 야간 종합병원: 제4병동 MRI실",
+    theme: "hospital_ward4_mri",
+    releaseAt: "2027-01-01T19:00:00+09:00",
+    youtubeIds: {
+      N0_INTRO: "EKeeRW0u11Q",
+      N3_TRUE: "U-qZN1DhcKQ",
+    },
+  },
+
   puzzles: {
     ep02_panel: {
       answer: "0404",
@@ -232,6 +245,30 @@ window.EXITLAB_CONFIG = {
         { code: "ERR-04", level: "err", text: "4교시 자동 종소리 송출 오류 — 수동 마이크 출력 자동 잠금 중" },
         { code: "WARN-PA", level: "warn", text: "교내 방송 구역 6개소 중 다수 회선 고장 신고 접수 (수리 일지 대조 요망)" },
         { code: "TIP-01", level: "info", text: "오류 교시 예약 취소 후 정상 구역 버튼 1개만 단독 선택하십시오" },
+      ],
+    },
+    // EP07 《한빛종합병원 제4병동 EMR · MRI 안전 제어 v2.1》 — SHA-256 + XOR/Base64 (평문 스포일러 0%)
+    ep07_mri: {
+      theme: "hospital_ward4_mri",
+      systemTitle: "한빛종합병원 제4병동 EMR · MRI 제어 v2.1",
+      roomLabel: "구관 지하 2층 영상의학과 MRI 제어실 (EMR-04)",
+      magnetCodeSha256: "60f256c7ccbc748036024fa0440e45fe1574db20a874e4041a16faf0105a01ff",
+      encryptedMagnetMsg: "fGJ7F92uotu1rRLbpLjel7UQ36KF3JKrEdyrs9qTvhfTsKYX3a6m3JSoEtuvoNiPgdyskhEAHAdlEBrctInetLgQ3qK53JKz2qODF92QotyigRsZEdyvg92QrhdqAhwX2om227Kx2IKdENiHrduCnmwQ37Sc3KWn3bSuF92sktusjN+irRDel6TcsbYR3ISr24We3JSMEtumnN68nNy5q92olhk=",
+      safeExitSha256: "869854982ecf0a0e96d9ebe807c4891b507eb07fa6352d6f56fdccd0df18e0c1",
+      encryptedSafeExitMsg: "cbP73Fze8PSlw9EcqMPNv9WAZbTX8ZeNwXii5OTY292j4dAUh+9puNu0qdvIdJeNwbTK1Vze9tyi39QUqf/IufqBbHilz+ze9/FpuOKUr+DBdJGh8bTpyFzY3Nyi9/AVZbTo5JCu7LXc4JCTwXgEBjXYzvxpv+6QqNbxdJeNwbTK1ZeY/bTV6JeV2Xik1/TY88SkweTYweClzuga",
+      hiddenCodeSha256: "12d9634a066ef75f5c94fc8b7cc77250f4fbf254b79fe7252e36dc22d0b6d40c",
+      encryptedHiddenMemo: "a9m2gd2hmRTagLDYgIQQ3oiE25WtFNK0pBRjYXJ+dXdkFBMEBAQEaRAAAADdrIgU2oaZ35aYEPaHFADfgrwQ2LqN2oSl2K6REPaHFAEH3IyFFGLehLTclKzYu5AQ9ocU2oGc2KeZEGcdBAQU8oMQ2JCoBN+Dpdu7qRTbs7zZvLgQ3oK03JKtFNyttN+TuB4U3IGs2JKxEN6FmNyjnRQX2JCoAN6EtNyMkd6FmRhndXdke2IUAAQZE9yojN+RqBDYrYDagLDZpZ3bv7jfu5Ae",
+      encryptedHiddenId: "AnpXUAgDYUNhUFs=",
+      exitZones: [
+        { num: "1", name: "1번 구역", desc: "구관 방사선실 연결 복도" },
+        { num: "2", name: "2번 구역", desc: "중앙 엘리베이터 · 계단 홀" },
+        { num: "3", name: "3번 구역", desc: "지하 설비 기계실 통로" },
+        { num: "4", name: "4번 구역", desc: "후면 장비 반입구 (MRI실 통과)" },
+      ],
+      systemAlerts: [
+        { code: "MAG-95", level: "err", text: "철거 전 감자 95% 대기 중 — 잔류 자기장 활성 (금속 반입 절대 금지)" },
+        { code: "DOOR-B2", level: "warn", text: "21:00 야간 방화 셔터 일괄 잠금 · 지하 2층 비상 출구 원격 개방 대기" },
+        { code: "GUIDE", level: "info", text: "장비 점검 일지에서 최종 안전 점검 날짜 4자리를 확인해 자석을 해제하십시오" },
       ],
     },
   },
